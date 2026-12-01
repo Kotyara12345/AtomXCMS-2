@@ -68,6 +68,7 @@
             </header>
 
             {% if variants %}
+            {% if in_stock %}
             <form class="product-buy" method="post" action="{{ form_action }}" data-buy-form>
                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
                 <input type="hidden" name="return" value="{{ return_url }}" />
@@ -124,12 +125,14 @@
                 </p>
             </form>
             {% else %}
+            <p class="product-stock product-stock--out">Нет в наличии</p>
+            {% endif %}
+            {% else %}
             <div class="shop-empty">Для этого товара пока не настроены варианты.</div>
             {% endif %}
 
             {% if can_notify_stock %}
             <div class="shop-stock-notify">
-                <h3>Нет в наличии</h3>
                 <p>Оставьте e-mail — сообщим, когда товар снова появится.</p>
                 <form method="post" action="{{ stock_notify_action }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />

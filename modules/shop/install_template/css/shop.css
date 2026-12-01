@@ -1793,6 +1793,13 @@
     font-size: 14px;
 }
 
+.product-stock--out {
+    margin: 0 0 18px;
+    color: #b3382c;
+    font-size: 15px;
+    font-weight: 600;
+}
+
 /* Description and properties */
 .product-short {
     margin-top: 24px;
