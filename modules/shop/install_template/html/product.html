@@ -371,8 +371,18 @@
 </div>
 
 <dialog class="product-image-dialog" data-gallery-dialog aria-label="Просмотр изображения товара">
+    <a class="product-image-dialog__download" href="" download data-gallery-dialog-download aria-label="Скачать изображение">↓</a>
     <button class="product-image-dialog__close" type="button" data-gallery-dialog-close aria-label="Закрыть просмотр">×</button>
-    <img src="" alt="" data-gallery-dialog-image />
+    <button class="product-image-dialog__nav product-image-dialog__nav--prev" type="button" data-gallery-dialog-prev aria-label="Предыдущее изображение">‹</button>
+    <div class="product-image-dialog__stage" data-gallery-dialog-stage>
+        <span class="product-image-dialog__loader" data-gallery-dialog-loader aria-hidden="true"></span>
+        <p class="product-image-dialog__error" data-gallery-dialog-error hidden>Не удалось загрузить изображение.</p>
+        <img src="" alt="" data-gallery-dialog-image />
+    </div>
+    <button class="product-image-dialog__nav product-image-dialog__nav--next" type="button" data-gallery-dialog-next aria-label="Следующее изображение">›</button>
+    <span class="product-image-dialog__count" data-gallery-dialog-count aria-live="polite"></span>
+    <div class="product-image-dialog__thumbs" data-gallery-dialog-thumbs aria-label="Изображения товара"></div>
+    <p class="product-image-dialog__hint">← →, свайп или колесо мыши</p>
 </dialog>
 
 <script>
@@ -385,8 +395,20 @@
     var galleryDialog = document.querySelector('[data-gallery-dialog]');
     var dialogImage = galleryDialog && galleryDialog.querySelector('[data-gallery-dialog-image]');
     var dialogClose = galleryDialog && galleryDialog.querySelector('[data-gallery-dialog-close]');
+    var dialogPrev = galleryDialog && galleryDialog.querySelector('[data-gallery-dialog-prev]');
+    var dialogNext = galleryDialog && galleryDialog.querySelector('[data-gallery-dialog-next]');
+    var dialogCount = galleryDialog && galleryDialog.querySelector('[data-gallery-dialog-count]');
+    var dialogDownload = galleryDialog && galleryDialog.querySelector('[data-gallery-dialog-download]');
+    var dialogStage = galleryDialog && galleryDialog.querySelector('[data-gallery-dialog-stage]');
+    var dialogLoader = galleryDialog && galleryDialog.querySelector('[data-gallery-dialog-loader]');
+    var dialogError = galleryDialog && galleryDialog.querySelector('[data-gallery-dialog-error]');
+    var dialogThumbs = galleryDialog && galleryDialog.querySelector('[data-gallery-dialog-thumbs]');
     var thumbs = page.querySelectorAll('[data-gallery-thumb], .product-gallery__thumb');
     var initialImage = mainLink && mainLink.href ? mainLink.href : '';
+    var swipeStart = null;
+    var zoom = 1;
+    var pinchDistance = 0;
+    var pinchZoom = 1;
 
     function galleryImages() {
         var images = initialImage ? [initialImage] : [];
@@ -399,13 +421,82 @@
         return images;
     }
 
+    function previewFor(image) {
+        var preview = image;
+        Array.prototype.forEach.call(thumbs, function (thumb) {
+            var full = thumb.getAttribute('data-full') || thumb.getAttribute('data-preview');
+            if (full && new URL(full, window.location.href).href === image) {
+                preview = thumb.getAttribute('data-preview') || full;
+            }
+        });
+        return preview;
+    }
+
+    function preloadNearby(images, index) {
+        if (images.length < 2) return;
+        [-1, 1].forEach(function (step) {
+            var preload = new Image();
+            preload.src = images[(index + step + images.length) % images.length];
+        });
+    }
+
+    function setZoom(value) {
+        zoom = Math.max(1, Math.min(3, value));
+        if (dialogImage) dialogImage.style.transform = zoom === 1 ? '' : 'scale(' + zoom + ')';
+        if (dialogStage) dialogStage.classList.toggle('is-zoomed', zoom > 1);
+    }
+
+    function renderDialogThumbs(images) {
+        if (!dialogThumbs) return;
+        dialogThumbs.innerHTML = '';
+        if (images.length < 2) return;
+        images.forEach(function (image, index) {
+            var button = document.createElement('button');
+            var preview = document.createElement('img');
+            button.type = 'button';
+            button.className = 'product-image-dialog__thumb';
+            button.setAttribute('aria-label', 'Показать изображение ' + (index + 1));
+            button.setAttribute('data-gallery-dialog-index', index);
+            preview.src = previewFor(image);
+            preview.alt = '';
+            preview.loading = 'lazy';
+            button.appendChild(preview);
+            button.addEventListener('click', function () { showDialogImage(index); });
+            dialogThumbs.appendChild(button);
+        });
+    }
+
     function showDialogImage(index) {
         var images = galleryImages();
         if (!images.length || !dialogImage) return;
         index = (index + images.length) % images.length;
+        setZoom(1);
+        if (dialogStage) dialogStage.classList.add('is-loading');
+        if (dialogLoader) dialogLoader.hidden = false;
+        if (dialogError) dialogError.hidden = true;
         dialogImage.src = images[index];
         dialogImage.alt = mainImage.alt;
         galleryDialog.setAttribute('data-gallery-index', index);
+        if (dialogCount) dialogCount.textContent = (index + 1) + ' / ' + images.length;
+        if (dialogDownload) dialogDownload.href = images[index];
+        if (dialogThumbs) {
+            Array.prototype.forEach.call(dialogThumbs.querySelectorAll('[data-gallery-dialog-index]'), function (thumb) {
+                thumb.classList.toggle('is-active', parseInt(thumb.getAttribute('data-gallery-dialog-index'), 10) === index);
+            });
+        }
+        if (mainLink) mainLink.href = images[index];
+        var matchedThumb = false;
+        Array.prototype.forEach.call(thumbs, function (thumb) {
+            var image = thumb.getAttribute('data-full') || thumb.getAttribute('data-preview');
+            var isActive = image && new URL(image, window.location.href).href === images[index];
+            thumb.classList.toggle('is-active', isActive);
+            if (isActive && mainImage) {
+                matchedThumb = true;
+                mainImage.src = thumb.getAttribute('data-preview') || image;
+            }
+        });
+        if (!matchedThumb && mainImage) mainImage.src = images[index];
+        preloadNearby(images, index);
     }
 
     function openGalleryDialog(event) {
@@ -413,22 +504,82 @@
         event.preventDefault();
         var images = galleryImages();
         var index = images.indexOf(mainLink.href);
+        renderDialogThumbs(images);
         showDialogImage(index < 0 ? 0 : index);
+        if (dialogPrev) dialogPrev.hidden = images.length < 2;
+        if (dialogNext) dialogNext.hidden = images.length < 2;
         galleryDialog.showModal();
+    }
+
+    function moveDialogImage(step) {
+        var images = galleryImages();
+        if (images.length < 2) return;
+        var index = parseInt(galleryDialog.getAttribute('data-gallery-index'), 10) || 0;
+        showDialogImage(index + step);
     }
 
     if (mainLink && mainImage) mainLink.addEventListener('click', openGalleryDialog);
     if (dialogClose) dialogClose.addEventListener('click', function () { galleryDialog.close(); });
+    if (dialogPrev) dialogPrev.addEventListener('click', function () {
+        moveDialogImage(-1);
+    });
+    if (dialogNext) dialogNext.addEventListener('click', function () {
+        moveDialogImage(1);
+    });
     if (galleryDialog) galleryDialog.addEventListener('click', function (event) {
         if (event.target === galleryDialog) galleryDialog.close();
     });
     if (galleryDialog) galleryDialog.addEventListener('keydown', function (event) {
         if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-        var images = galleryImages();
-        if (images.length < 2) return;
         event.preventDefault();
-        var index = parseInt(galleryDialog.getAttribute('data-gallery-index'), 10) || 0;
-        showDialogImage(index + (event.key === 'ArrowRight' ? 1 : -1));
+        moveDialogImage(event.key === 'ArrowRight' ? 1 : -1);
+    });
+    if (galleryDialog) galleryDialog.addEventListener('close', function () {
+        setZoom(1);
+        if (mainLink) mainLink.focus();
+    });
+    if (dialogImage) dialogImage.addEventListener('load', function () {
+        if (dialogStage) dialogStage.classList.remove('is-loading');
+        if (dialogLoader) dialogLoader.hidden = true;
+    });
+    if (dialogImage) dialogImage.addEventListener('error', function () {
+        if (dialogStage) dialogStage.classList.remove('is-loading');
+        if (dialogLoader) dialogLoader.hidden = true;
+        if (dialogError) dialogError.hidden = false;
+    });
+    if (dialogImage) dialogImage.addEventListener('wheel', function (event) {
+        if (!galleryDialog.open) return;
+        event.preventDefault();
+        setZoom(zoom + (event.deltaY < 0 ? .2 : -.2));
+    }, { passive: false });
+    if (dialogImage) dialogImage.addEventListener('pointerdown', function (event) {
+        if (event.pointerType === 'touch') swipeStart = { x: event.clientX, y: event.clientY };
+    });
+    if (dialogImage) dialogImage.addEventListener('pointerup', function (event) {
+        if (!swipeStart || event.pointerType !== 'touch') return;
+        var deltaX = event.clientX - swipeStart.x;
+        var deltaY = event.clientY - swipeStart.y;
+        swipeStart = null;
+        if (zoom > 1 || Math.abs(deltaX) < 40 || Math.abs(deltaX) <= Math.abs(deltaY)) return;
+        moveDialogImage(deltaX < 0 ? 1 : -1);
+    });
+    if (dialogImage) dialogImage.addEventListener('pointercancel', function () { swipeStart = null; });
+    if (dialogImage) dialogImage.addEventListener('touchstart', function (event) {
+        if (event.touches.length !== 2) return;
+        var x = event.touches[0].clientX - event.touches[1].clientX;
+        var y = event.touches[0].clientY - event.touches[1].clientY;
+        pinchDistance = Math.sqrt(x * x + y * y);
+        pinchZoom = zoom;
+    }, { passive: true });
+    if (dialogImage) dialogImage.addEventListener('touchmove', function (event) {
+        if (event.touches.length !== 2 || !pinchDistance) return;
+        var x = event.touches[0].clientX - event.touches[1].clientX;
+        var y = event.touches[0].clientY - event.touches[1].clientY;
+        event.preventDefault();
+        setZoom(pinchZoom * Math.sqrt(x * x + y * y) / pinchDistance);
+    }, { passive: false });
+    if (dialogImage) dialogImage.addEventListener('touchend', function (event) {
+        if (event.touches.length < 2) pinchDistance = 0;
     });
 
     Array.prototype.forEach.call(thumbs, function (thumb) {

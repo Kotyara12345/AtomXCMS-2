@@ -3602,7 +3602,11 @@ class ShopHelper
         $ids = array_slice(self::relatedProductIds($productId), 0, $limit);
         if (!$ids) return array();
 
-        $result = self::getProducts(array('ids' => $ids, 'limit' => count($ids)));
+        $result = self::getProducts(array(
+            'ids' => $ids,
+            'in_stock' => true,
+            'limit' => count($ids),
+        ));
         $byId = array();
         foreach ($result['items'] as $item) $byId[(int)$item['id']] = $item;
 
@@ -3620,13 +3624,39 @@ class ShopHelper
         $categoryId = (int)(is_object($product) ? $product->getCategory_id() : (isset($product['category_id']) ? $product['category_id'] : 0));
         if ($productId < 1 || $categoryId < 1) return array();
 
-        $result = self::getProducts(array(
+        $filters = array(
             'category_ids' => array($categoryId),
             'limit' => $limit + 1,
-        ));
+            'in_stock' => true,
+        );
+        $price = self::productMinPrice($productId);
+        if ($price > 0) {
+            $filters['price_min'] = $price * .7;
+            $filters['price_max'] = $price * 1.3;
+        }
+
+        $result = self::getProducts($filters);
         $items = array();
         foreach ($result['items'] as $item) {
             if ((int)$item['id'] === $productId) continue;
+            $items[] = $item;
+            if (count($items) >= $limit) break;
+        }
+
+        if (count($items) >= $limit || $price <= 0) return $items;
+
+        $fallback = self::getProducts(array(
+            'category_ids' => array($categoryId),
+            'in_stock' => true,
+            'limit' => $limit + 1,
+        ));
+        foreach ($fallback['items'] as $item) {
+            if ((int)$item['id'] === $productId) continue;
+            $exists = false;
+            foreach ($items as $added) {
+                if ((int)$added['id'] === (int)$item['id']) $exists = true;
+            }
+            if ($exists) continue;
             $items[] = $item;
             if (count($items) >= $limit) break;
         }

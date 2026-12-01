@@ -27,6 +27,9 @@ foreach (array(
     'function syncRelatedProducts',
     'function relatedProducts',
     'table(\'related_products\')',
+    "'in_stock' => true",
+    "\$filters['price_min'] = \$price * .7",
+    "\$filters['price_max'] = \$price * 1.3",
 ) as $needle) {
     atm_test_assert(strpos($library, $needle) !== false,
         'modules/shop/shop.lib.php is missing ' . $needle . '.');
