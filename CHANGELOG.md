@@ -186,6 +186,33 @@ Notable changes of this fork of **AtomX CMS 2.8**, maintained by
   orders by e-mail, with order count, last order date and a link to their
   orders. The order list accepts an `email` filter that the CSV export
   honours.
+- Partial shop returns. The order card gets a returns block where an
+  administrator selects lines and quantities, records a reason and works
+  through the return history: create, receive the goods back into stock,
+  refund the money and cancel. Received goods are added to the stock again,
+  and an order becomes `returned` when every line came back and `refunded`
+  when the whole amount is returned. Stock is never released twice: cancelling
+  a whole order and receiving a return cannot both add the same units.
+- Several shop warehouses with a stock journal. Every variant keeps its
+  aggregate `stock` and a per-warehouse breakdown; the admin "Склад" tab
+  manages warehouses, edits the allocation and shows the movement log
+  (receipt, issue, correction, order, return) with the resulting balance.
+  Orders reserve stock with a TTL (`reserved_until`), and unpaid order
+  expiry returns it. New tables and columns are created on first use.
+- Shop loyalty program: bonus balance per customer (earned on paid and
+  completed orders, spent at checkout, reversed on a full refund or
+  cancellation), a cumulative discount by total spend, referral links that
+  bind a new customer to the referrer, and personal promo codes restricted
+  to one e-mail. The admin "Лояльность" tab shows balances and lets an
+  administrator adjust them manually. Loyalty is optional and off by
+  default.
+- Checkout accepts bonus redemption and shows the loyalty discount as a
+  separate row; the bonus amount is capped by what is left after the promo
+  code and the tier discount.
+- Request rate limits in the shop: order placement, promo code entry,
+  review submission and stock-arrival subscriptions are limited by a
+  SHA1-keyed fixed window in `shop_rate_limits`. The limiter fails open when
+  the table is unavailable, so a broken table cannot block checkout.
 
 ### Changed
 - Search checks current publication, category and forum permissions before returning

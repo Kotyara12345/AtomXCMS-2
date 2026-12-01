@@ -1245,7 +1245,9 @@ class ShopHelper
             $outerPrice = ($sortByPrice ? '' : ", {$minSql} AS min_price")
                 . ", {$compareSql} AS min_compare_price";
             $rows = self::db()->query("SELECT p.*, c.`title` AS category_title, c.`clean_url_title` AS category_slug
-                    {$outerPrice}, {$gallerySql} AS gallery_image
+                    {$outerPrice}, {$gallerySql} AS gallery_image,
+                    (SELECT COALESCE(SUM(v.stock), 0) FROM `" . self::table('variants') . "` v
+                     WHERE v.product_id = p.id AND v.active = 1) AS catalog_stock
                 FROM (
                     SELECT p.*{$innerPrice} FROM `{$products}` p
                     {$whereSql}
