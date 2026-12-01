@@ -35,6 +35,15 @@ foreach (array(
         'modules/shop/shop.lib.php is missing ' . $needle . '.');
 }
 
+$relatedStart = strpos($library, 'public static function relatedProducts');
+$similarStart = strpos($library, 'public static function similarProducts');
+$relatedBody = substr($library, $relatedStart, $similarStart - $relatedStart);
+$similarBody = substr($library, $similarStart);
+atm_test_assert(strpos($relatedBody, "'in_stock' => true") === false,
+    'Manual related products must keep the administrator-selected order and availability.');
+atm_test_assert(strpos($similarBody, "'in_stock' => true") !== false,
+    'Automatic similar products must prefer items in stock.');
+
 $schema = (string)file_get_contents($root . '/modules/shop/install_db.php');
 atm_test_assert(strpos($schema, 'shop_related_products') !== false,
     'install_db.php does not create the related products table.');

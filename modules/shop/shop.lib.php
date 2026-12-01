@@ -2704,12 +2704,12 @@ class ShopHelper
             }
             $tracking .= '</p>';
         }
-        $customer = 'Покупатель: ' . h($order['customer_name']) . '<br />'
-            . 'E-mail: ' . h($order['email']) . '<br />'
-            . 'Телефон: ' . h($order['phone']);
-        $delivery = 'Доставка: ' . h($order['delivery_title']) . '<br />'
-            . 'Адрес: ' . nl2br(h($order['address'])) . '<br />'
-            . 'Оплата: ' . h($order['payment_title']);
+        $customer = 'Покупатель: ' . h($order['customer_name'] ?? '') . '<br />'
+            . 'E-mail: ' . h($order['email'] ?? '') . '<br />'
+            . 'Телефон: ' . h($order['phone'] ?? '');
+        $delivery = 'Доставка: ' . h($order['delivery_title'] ?? '') . '<br />'
+            . 'Адрес: ' . nl2br(h($order['address'] ?? '')) . '<br />'
+            . 'Оплата: ' . h($order['payment_title'] ?? '');
         $itemsTable = '<table cellpadding="6" cellspacing="0" border="1" style="border-collapse:collapse;">'
             . '<tr><th>Товар</th><th>Артикул</th><th>Цена</th><th>Кол-во</th><th>Итого</th></tr>';
         foreach ($items as $item) {
@@ -3602,11 +3602,7 @@ class ShopHelper
         $ids = array_slice(self::relatedProductIds($productId), 0, $limit);
         if (!$ids) return array();
 
-        $result = self::getProducts(array(
-            'ids' => $ids,
-            'in_stock' => true,
-            'limit' => count($ids),
-        ));
+        $result = self::getProducts(array('ids' => $ids, 'limit' => count($ids)));
         $byId = array();
         foreach ($result['items'] as $item) $byId[(int)$item['id']] = $item;
 
