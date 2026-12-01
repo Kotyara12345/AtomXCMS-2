@@ -1,0 +1,50 @@
+<footer class="site-footer">
+    <div class="footer-main">
+        <form class="footer-signup" action="{{ www_root }}/subscribe.php" method="post">
+            <strong>{{ 'Subscribe to updates'|lang }}</strong>
+            <input type="hidden" name="action" value="subscribe_general">
+            <input type="hidden" name="csrf_token" value="{{ mailing_csrf }}">
+            <input hidden name="website" tabindex="-1" autocomplete="off">
+            {% if fps_user_id %}<span>{{ fps_user.email|escape }}</span>{% else %}
+            <input type="email" name="email" autocomplete="email" maxlength="190" aria-label="{{ 'E-mail'|lang }}" placeholder="{{ 'E-mail'|lang }}" required>
+            {% endif %}
+            <button type="submit">{{ 'Subscribe'|lang }}</button>
+        </form>
+        <nav class="footer-directory">
+            <section><h2>{{ 'Community'|lang }}</h2>
+                <a href="{{ get_url('/') }}">{{ 'Home'|lang }}</a>
+                <a href="{{ get_url('/forum/') }}">{{ 'Forum'|lang }}</a>
+                <a href="{{ get_url('/users/') }}">{{ 'Users'|lang }}</a>
+            </section>
+            <section><h2>{{ 'Publications'|lang }}</h2>
+                <a href="{{ get_url('/news/') }}">{{ 'News'|lang }}</a>
+                <a href="{{ get_url('/stat/') }}">{{ 'Articles'|lang }}</a>
+                <a href="{{ get_url('/loads/') }}">{{ 'Files'|lang }}</a>
+                <a href="{{ get_url('/foto/') }}">{{ 'Photo catalog'|lang }}</a>
+            </section>
+            <section><h2>AtomX CMS</h2>
+                <a href="http://home.atomx.net/downloads.php">{{ 'Download CMS'|lang }}</a>
+                <a href="http://atomx.net/documa/">{{ 'Documentation'|lang }}</a>
+                <a href="https://www.youtube.com/watch?v=7GYpzleSWUU">{{ 'Video guide'|lang }}</a>
+            </section>
+            <section><h2>{{ 'Support'|lang }}</h2>
+                <a href="{{ get_url('/users/add_form/') }}">{{ 'Website rules'|lang }}</a>
+                <a href="http://atomx.net/forum/">{{ 'To report a bug'|lang }}</a>
+            </section>
+        </nav>
+    </div>
+    <section class="footer-contact"><h2>{{ 'Contacts'|lang }}</h2>
+        <a href="http://atomx.net/users/info/1/">AtomX CMS</a>
+        <div class="footer-channels">
+            <a href="https://vk.com/cms_fapos">VK</a>
+            <a href="https://github.com/Drunyacoder/AtomXCMS-2">GitHub</a>
+            <a href="https://twitter.com/AtomXCMS">X</a>
+            <a href="https://www.facebook.com/fapos">Facebook</a>
+            <a href="{{ www_root }}/news/rss/">RSS</a>
+        </div>
+    </section>
+    <div class="footer-credits"><span>{{ powered_by }} · {{ fps_year }}</span>
+        <img src="{{ counter }}" alt="">
+        <a href="{{ www_root }}/sitemap.xml">{{ 'Site map'|lang }}</a>
+    </div>
+</footer>

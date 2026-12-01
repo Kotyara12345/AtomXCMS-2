@@ -400,6 +400,7 @@ Class StatModule extends Module {
 		$navi['category_url'] = get_url('/' . $this->module . '/category/' . $entity->getCategory()->getId());
 		$navi['category_name'] = h($entity->getCategory()->getTitle());
 		$navi['navigation'] = $this->_buildBreadCrumbs($entity->getCategory()->getId());
+		$navi['navigation'] .= __('Separator') . h($entity->getTitle());
 		$this->_globalize($navi);
 		
 		

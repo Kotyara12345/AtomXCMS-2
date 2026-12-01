@@ -33,6 +33,7 @@ $schema = atm_test_read($root . '/modules/shop/install_db.php');
 $controller = atm_test_read($root . '/modules/shop/index.php');
 $productTpl = atm_test_read($root . '/modules/shop/install_template/html/product.html');
 $listTpl = atm_test_read($root . '/modules/shop/install_template/html/list.html');
+$headerTpl = atm_test_read($root . '/template/default/html/default/main.html');
 $favoritesTplPath = $root . '/modules/shop/install_template/html/favorites.html';
 $favoritesTpl = atm_test_read($favoritesTplPath);
 
@@ -77,8 +78,8 @@ atm_test_assert(strpos($controller, "'favorite_action' => get_url(") !== false, 
 atm_test_assert(strpos($productTpl, 'favorite_action') !== false, 'Product template is missing the favorite form.');
 atm_test_assert(strpos($productTpl, 'csrf_token') !== false, 'Product favorite form is missing the CSRF token.');
 atm_test_assert(strpos($productTpl, 'login_url') !== false, 'Product template is missing the guest login link.');
-atm_test_assert(strpos($productTpl, 'favorites_url') !== false, 'Product template is missing the favorites link.');
-atm_test_assert(strpos($listTpl, 'favorites_url') !== false, 'Catalog template is missing the favorites link.');
+atm_test_assert(strpos($headerTpl, '/shop/favorites/') !== false, 'Site header is missing the favorites link.');
+atm_test_assert(strpos($headerTpl, '/shop/cart/') !== false, 'Site header is missing the cart link.');
 atm_test_assert(strpos($favoritesTpl, 'remove_action') !== false, 'Favorites template is missing the remove form.');
 atm_test_assert(strpos($favoritesTpl, 'csrf_token') !== false, 'Favorites remove form is missing the CSRF token.');
 atm_test_assert(strpos($favoritesTpl, 'В избранном пока нет товаров') !== false, 'Favorites template is missing the empty state.');

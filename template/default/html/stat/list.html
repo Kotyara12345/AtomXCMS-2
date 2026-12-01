@@ -1,20 +1,24 @@
-{% for entity in entities %}
-<div class="material">
-		  <div class="mat-title"><a href="{{ entity.add_markers.entry_url }}">{{ entity.title }}</a><div class="mod-panel">{{ entity.add_markers.moder_panel }}</div></div>
-		  <div class="mat-content">
-		    <div class="topinfo">
-		        <span class="left">{{ 'Section'|lang }}: {{ entity.add_markers.categories_links }}</span>
-				<span>{{ 'Viewings'|lang }}: {{ entity.views }}</span>
-				<span>{{ 'Comments'|lang }}: {{ entity.comments }}</span>
-		        <span class="right">{{ 'Author'|lang }}: <a href="{{ entity.add_markers.profile_url }}">{{ entity.author.name }}</a></span>
-		    </div>
-		    <div class="announce">
-				{{ entity.add_markers.announce }}
-				<div style="clear:both;"></div> <a class="fps-show-mat" href="{{ entity.add_markers.entry_url }}">{{ 'Read more'|lang }}</a>
-			</div>
-		    <div class="footerinfo">
-		       {{ 'Added'|lang }}: {{ AtmGetDate(entity.date) }}
-	       </div>
-		 </div>
-</div>
-{% endfor %}
+<section class="blog-index" aria-labelledby="blog-title">
+    <header class="blog-index__head">
+        <h1 id="blog-title">Статьи</h1>
+    </header>
+    <div class="blog-grid">
+        {% for entity in entities %}
+        <article class="blog-card">
+            <a class="blog-cover" href="{{ entity.add_markers.entry_url }}" tabindex="-1" aria-hidden="true">
+                <span class="blog-cover__tag">Статьи</span>
+            </a>
+            <div class="blog-card-body">
+                <div class="blog-meta">
+                    {% if entity.add_markers.categories_links %}<span class="blog-meta__cat">{{ entity.add_markers.categories_links }}</span>{% endif %}
+                    <span class="blog-meta__date">{{ AtmGetDate(entity.date) }}</span>
+                </div>
+                <h2><a href="{{ entity.add_markers.entry_url }}">{{ entity.title|escape }}</a></h2>
+                <div class="blog-summary">{{ entity.add_markers.announce }}</div>
+                <a class="blog-more" href="{{ entity.add_markers.entry_url }}">Читать далее</a>
+                {% if entity.add_markers.moder_panel %}<div>{{ entity.add_markers.moder_panel }}</div>{% endif %}
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+</section>

@@ -18,6 +18,7 @@
 <link rel="icon" href="{{ template_path }}/favicon.ico" type="image/x-icon" />
 <link rel="shortcut icon" href="{{ template_path }}/favicon.ico" type="image/x-icon" />
 <link rel="stylesheet" href="{{ template_path }}/css/style.css" />
+<link rel="stylesheet" href="{{ template_path }}/css/shell.css?v={{ template_version }}" />
 <script src="{{ www_root }}/sys/js/jquery.js"></script>
 <script src="{{ www_root }}/sys/js/send_message.js"></script>
 <script src="{{ www_root }}/sys/js/auth_watch.js?v=2"
@@ -54,6 +55,7 @@ $(document).ready(function() {
 
 <body>
 <div class="headpanel">
+<nav class="masthead-topnav" role="navigation">{{ mainmenu }}</nav>
  <div class="linksap">
 <div class="activewindow">
 	<a href="#">{{ 'Language'|lang }}</a>
@@ -74,7 +76,6 @@ $(document).ready(function() {
 <div><a href="http://atomx.net/forum/">{{ 'Support'|lang }}</a></div></div>
  <div class="userlinksap">
 {% if fps_user_id %}
-<div><a href="{{ get_url('/users/pm/') }}">{{ 'Message'|lang }}</a></div>
 <div class="activewindow"><a href="{{ personal_page_link }}">{{ fps_user_name }}</a><div class="miniprofileadm" style="width: 300px;padding: 10px;{% if fps_admin_access == 1 %}height:150px;{% endif %}">
     <span class="avatarminpro"><img class="avatar" src="{{ getAvatar(fps_user.id) }}"></span>
     <span class="uslinkminpro">
@@ -85,9 +86,9 @@ $(document).ready(function() {
         {% if fps_admin_access == 1 %}
 		<a href="{{ get_url('/admin/', false, false) }}" target="_blank">{{ 'panel'|lang }}</a>
 		{% endif %}
+            <a href="{{ get_url('/users/logout/') }}">{{ 'Exit'|lang }}</a>
     </span>
 </div></div>
-<div><a href="{{ get_url('/users/logout/') }}">{{ 'Exit'|lang }}</a></div>
 {% else %}
 <div><a href="{{ get_url('/users/add_form/') }}">{{ 'Registration'|lang }}</a></div>
 <div class="activewindow login"><a href="{{ get_url('/users/login_form/') }}">{{ 'Enter'|lang }}</a>
@@ -105,59 +106,35 @@ $(document).ready(function() {
  </div>
 </div>
 <div class="global">
-<div class="header">
-   <div class="logohead">
-	<a href="{{ get_url('/') }}"><img src="{{ template_path }}/img/logo.png" /></a>
-   </div>
-   <div class="infohead">
-     <div class="infoblock">
-	   <div class="download">
-	     <a class="downloadbutton" href="http://home.atomx.net/downloads.php" target="_blank">
-		   <div><div class="nameload">DOWNLOAD ATOMX</div>
-		   <div class="infoload">FILE IS 8.7MB(.ZIP)</div></div>
-		 </a>
-	     <a class="ahother" href="http://home.atomx.net/downloads.php">{{ 'Download other versions'|lang }} AtomX</a>
-	     <a class="knownot" href="http://atomx.net/stat/ustanovka.htm">{{ 'Know how to install'|lang }}?</a>
-	   </div>
-	   <div class="info1"><b>AtomX CMS</b> - {{ 'It is a tool for creation of sites of any complexity, people with no professional skills. Many templates, allowing you to choose a suitable design. And it\'s all FREE'|lang }}!</div>
-	   <div class="info2">
-	   <div class="l">
-	   50+<br>
-	   15+<br>
-	   5000+<br>
-	   5 {{ 'years'|lang }}<br>
-	   100+
-	   </div>
-	   <div class="r">
-	   {{ 'Templates'|lang }}<br>
-	   {{ 'Modules'|lang }}<br>
-	   {{ 'Members'|lang }}<br>
-	   {{ 'Development'|lang }}<br>
-	   {{ 'Additions'|lang }}
-	   </div>
-	   </div>
-	 </div>
-	 <div class="sots">
-	   <a href="http://atomx.net/documa/">{{ 'DOCUMENTATION'|lang }}</a>
-	   <a href="http://atomx.net/loads/category/5">{{ 'TEMPLATES'|lang }}</a>
-	   <a href="http://atomx.net/forum/view_theme/362">{{ 'SNIPPETS'|lang }}</a>
-	   <a href="#">{{ 'PLUGINS'|lang }}</a>
-	   <a href="http://atomx.net/forum/view_forum/2">{{ 'MODULES'|lang }}</a>
-	 </div>
-   </div>
-</div>
-
 <div class="sider">
-    <div class="sidertop">
-	  {{ mainmenu }}
-	  <div class="search">
-	   <form method="POST" action="{{ get_url('/search/') }}"> 
-        <input type="hidden" name="subaction" value="search"> 
-        <input name="search" placeholder="{{ 'Search'|lang }}..." type="text"> 
-        <input value="GO!" type="submit" name="send"> 
-       </form> 
-	  </div>
-	</div>
+<header class="site-masthead">
+    <div class="masthead-row">
+        <div class="site-brand">
+            <a href="{{ get_url('/') }}"><span class="site-mark" aria-hidden="true">A</span><strong>AtomX</strong><span class="site-brand-edition">CMS</span></a>
+        </div>
+        <a class="masthead-catalog" href="{{ get_url('/loads/') }}">{{ 'Files'|lang }}</a>
+        <div class="search">
+            <form method="POST" action="{{ get_url('/search/') }}">
+                <input type="hidden" name="subaction" value="search">
+                <input name="search" aria-label="{{ 'Search'|lang }}…" placeholder="{{ 'Search'|lang }}…" type="search">
+                <button class="search-submit" type="submit" name="send" value="{{ 'Search'|lang }}…" aria-label="{{ 'Search'|lang }}…"><span aria-hidden="true"></span></button>
+            </form>
+        </div>
+        <div class="masthead-account">
+            {% if fps_user_id %}
+            <a href="{{ get_url('/users/edit_form/' ~ fps_user_id) }}">{{ 'Edit profile'|lang }}</a>
+            {% else %}
+            <a href="{{ get_url('/users/login_form/') }}">{{ 'Enter'|lang }}</a>
+            {% endif %}
+        </div>
+    </div>
+    <nav class="masthead-shop" aria-label="Магазин">
+        <a href="{{ get_url('/shop/') }}">Каталог</a>
+        <a href="{{ get_url('/shop/cart/') }}">Корзина</a>
+        <a href="{{ get_url('/shop/favorites/') }}">Избранное</a>
+        <a href="{{ get_url('/shop/orders/') }}">Мои заказы</a>
+    </nav>
+</header>
 	<!---------------------------------------------------------------------------CONTENT/----------------------------------------------------------------------------------------------->
 <div class="content">
     <div class="spedbar">
@@ -193,43 +170,7 @@ $(document).ready(function() {
 </div>
 {% endif %}
 <!--------------------------------------------------------FOOTER-BUTTONS------------------------------------------------------------------>
-<div class="footer">
-<div class="people"><span>{{ 'Community'|lang }}</span>
-<a href="{{ get_url('/') }}">{{ 'Home'|lang }}</a>
-<br><a href="{{ get_url('/forum/') }}">{{ 'Forum'|lang }}</a>
-<br><a href="{{ get_url('/news/') }}">{{ 'News'|lang }}</a>
-<br><a href="{{ get_url('/stat/') }}">{{ 'Articles'|lang }}</a>
-<br><a href="{{ get_url('/loads/') }}">{{ 'Files'|lang }}</a>
-<br><a href="{{ get_url('/foto/') }}">{{ 'Photo catalog'|lang }}</a>
-</div>
-<div class="support"><span>{{ 'Support'|lang }}</span>
-<a href="http://home.atomx.net/downloads.php">{{ 'User agreement'|lang }}</a>
-<br><a href="http://atomx.net/documa/">{{ 'Documentation'|lang }}</a>
-<br><a href="{{ www_root }}/users/add_form/">{{ 'Website rules'|lang }}</a>
-<br><a href="#">{{ 'To order advertising'|lang }}</a>
-<br><a href="{{ www_root }}/sitemap.xml">{{ 'Site map'|lang }}</a>
-</div>
-<div class="faposcms"><span>AtomX CMS</span>
-<a href="http://home.atomx.net/downloads.php">{{ 'Download CMS'|lang }}</a>
-<br><a href="http://www.youtube.com/watch?v=7GYpzleSWUU">{{ 'Video guide'|lang }}</a>
-<br><a href="http://atomx.net/forum/">{{ 'To report a bug'|lang }}</a>
-</div>
-<div style="float: right;padding: 0;">
-<div class="socnet" style="display:block;">
-<a href="http://vk.com/cms_fapos" class="vk" title="ВКонтакте"></a>
-<a href="https://twitter.com/AtomXCMS" class="twitter" title="Twitter"></a>
-<a href="https://www.facebook.com/fapos" class="fb" title="Facebook"></a>
-<!--<a href="#" class="goplus" title="Google Plus"></a>-->
-<a href="https://github.com/Drunyacoder/AtomXCMS-2" class="github" title="GitHub"></a>
-<a href="http://www.youtube.com/watch?v=7GYpzleSWUU" class="youtube" title="YouTube"></a>
-<!--<a href="#" class="skype" title="Skype"></a>-->
-<a href="{{ www_root }}/news/rss/" class="rss" title="RSS"></a>
-</div>
-<div>Generated by {{ powered_by }} {{ fps_year }}</div>
-</div>
-<div style="float:right;"><img src="{{ counter }}" /></div>
-</div>
-
+{% include '/site-footer.html' %}
 </div>
 <audio id="pm-sound-notification"> 
   <source src="{{ template_path }}/sound_notify.mp3"> 

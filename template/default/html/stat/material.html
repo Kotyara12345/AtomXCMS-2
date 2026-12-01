@@ -1,26 +1,23 @@
-<div class="material">
-      <div class="mat-title"><a href="{{ entity.add_markers.entry_url }}">{{ entity.title }}</a><div class="mod-panel">{{ entity.add_markers.moder_panel }}</div></div>
-	  <div class="mat-content">
-		    <div class="main_text margin">{{ entity.add_markers.main_text }}</div>
-            <div class="infomats">
-		        <div class="namesmats"><b class="title">{{ entity.title }}</b>
-				<br />
-				{% if entity.tags %}
-				<br /><b>{{ 'Tags'|lang }}: </b>{% for tag in entity.tags %}<a href="{{ www_root }}/news/index/{{ tag }}">{{ tag }}</a>; {% endfor %}
-				{% endif %}
-				{% if entity.sourse %}<br /><b>{{ 'Source'|lang }}:</b> {{ entity.sourse }}{% endif %}
-				</div>
-		        <div class="infomatsright">
-			      <b>{{ 'Author'|lang }}:</b><a href="{{ entity.add_markers.profile_url }}"> {{ entity.author.name }}</a>
-				  <br /><b>{{ 'Section2'|lang }}:</b> {{ entity.add_markers.categories_links }}
-			      <br /><b>{{ 'Viewings'|lang }}:</b> {{ entity.views }}
-				  <br /><b>{{ 'Comments'|lang }}:</b> {{ entity.comments }}
-				  <br />
-				  <br /><script src="{{ template_path }}/js/share.js"></script>
-			    </div>
-	        </div>
-      </div>
-</div>
-
-
-
+<article class="blog-detail story-detail">
+    <header class="blog-detail__head story-heading">
+        <h1>{{ entity.title|escape }}</h1>
+        <div class="blog-detail__meta story-info">
+            <span class="blog-detail__date">{{ AtmGetDate(entity.date) }}</span>
+            {% if entity.author.name %}<span>{{ 'Author'|lang }}: <a href="{{ entity.add_markers.profile_url }}">{{ entity.author.name|escape }}</a></span>{% endif %}
+            {% if entity.add_markers.categories_links %}<span class="blog-detail__cat">{{ entity.add_markers.categories_links }}</span>{% endif %}
+            <span>{{ 'Viewings'|lang }}: {{ entity.views }}</span>
+            <span>{{ 'Comments'|lang }}: {{ entity.comments }}</span>
+            {% if entity.add_markers.moder_panel %}<span class="blog-detail__mod mod-panel">{{ entity.add_markers.moder_panel }}</span>{% endif %}
+        </div>
+    </header>
+    <figure class="blog-detail__cover">
+        <img src="{{ template_path }}/img/editorial-cover.jpg" alt="{{ entity.title|escape }}" fetchpriority="high">
+    </figure>
+    <div class="blog-detail__text story-text">{{ entity.add_markers.main_text }}</div>
+    <footer class="blog-detail__footer">
+        {% if entity.tags %}<div class="blog-detail__tags">{{ 'Tags'|lang }}: {% for tag in entity.tags %}<a href="{{ www_root }}/stat/index/{{ tag }}">{{ tag|escape }}</a> {% endfor %}</div>{% endif %}
+        {% if entity.sourse %}<div class="blog-detail__source">{{ 'Source'|lang }}: {{ entity.sourse }}</div>{% endif %}
+        <div class="blog-detail__share"><script src="{{ template_path }}/js/share.js"></script></div>
+        <a class="blog-detail__back" href="{{ get_url('/stat/') }}">← Назад к списку</a>
+    </footer>
+</article>

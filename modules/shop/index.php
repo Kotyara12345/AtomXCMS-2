@@ -525,11 +525,24 @@ class ShopModule extends Module
         $searchPath = $landing
             ? ShopHelper::landingPath($landing)
             : ($categoryId > 0 ? '/shop/category/' . $categoryId . '/' : '/shop/');
+        $listUser = ShopHelper::currentUser();
+        $totalItems = (int)$result['total'];
+        $countMod10 = $totalItems % 10;
+        $countMod100 = $totalItems % 100;
+        if ($countMod10 === 1 && $countMod100 !== 11) {
+            $countWord = 'товар';
+        } elseif ($countMod10 >= 2 && $countMod10 <= 4 && ($countMod100 < 12 || $countMod100 > 14)) {
+            $countWord = 'товара';
+        } else {
+            $countWord = 'товаров';
+        }
 
         $source = $this->render('list.html', array(
             'products' => $result['items'],
+            'recently_viewed' => ShopHelper::getRecentlyViewed(),
             'featured_products' => $featuredProducts,
             'total' => $result['total'],
+            'products_count_label' => $totalItems . ' ' . $countWord,
             'shop_pagination' => $pagination,
             'sort_options' => $sortOptions,
             'search_query' => $q,
@@ -551,6 +564,11 @@ class ShopModule extends Module
             'cart_url' => get_url('/shop/cart/'),
             'favorites_url' => get_url('/shop/favorites/'),
             'search_action' => get_url($searchPath),
+            'favorite_action' => get_url('/shop/add_to_favorites/'),
+            'csrf_token' => ShopHelper::csrfToken(),
+            'is_logged_in' => (int)$listUser['id'] > 0,
+            'login_url' => get_url('/users/login_form/'),
+            'return_url' => $baseUrl,
             'flash' => ShopHelper::getFlash(),
             'empty_text' => $landing ? 'По выбранным свойствам товары не найдены.' : 'Товары не найдены.',
         ));
@@ -585,10 +603,29 @@ class ShopModule extends Module
         $attributes = ShopHelper::getProductAttributeGroups($product['id']);
         $stockTotal = 0;
         $inStock = false;
+        $initialVariant = null;
         foreach ($variants as $variant) {
             $stockTotal += (int)$variant['stock'];
-            if (!empty($variant['available'])) $inStock = true;
+            if (!empty($variant['available'])) {
+                $inStock = true;
+                if ($initialVariant === null) $initialVariant = $variant;
+            }
         }
+        $productSku = '';
+        foreach ($variants as $variant) {
+            if ((string)$variant['sku'] !== '') {
+                $productSku = (string)$variant['sku'];
+                break;
+            }
+        }
+        $initialPrice = $initialVariant !== null ? $initialVariant : null;
+        $initialPriceFormatted = $initialPrice !== null
+            ? $initialPrice['price_formatted'] : $product['price_from_formatted'];
+        $initialCompareFormatted = $initialPrice !== null
+            ? $initialPrice['compare_price_formatted'] : $product['price_from_compare_formatted'];
+        $initialDiscount = $initialPrice !== null
+            ? (int)$initialPrice['discount_percent'] : (int)$product['price_discount_percent'];
+        $initialStock = $initialPrice !== null ? (int)$initialPrice['stock'] : $stockTotal;
 
         $this->isProductPage = true;
         $this->ogImageUrl = !empty($product['image_url'])
@@ -639,6 +676,11 @@ class ShopModule extends Module
             'attributes' => $attributes,
             'stock_total' => $stockTotal,
             'in_stock' => $inStock,
+            'product_sku' => $productSku,
+            'initial_price_formatted' => $initialPriceFormatted,
+            'initial_compare_formatted' => $initialCompareFormatted,
+            'initial_discount_percent' => $initialDiscount,
+            'initial_stock' => $initialStock,
             'currency' => $currency,
             'categories_html' => $this->categories,
             'breadcrumbs' => $breadcrumbs,
@@ -665,9 +707,11 @@ class ShopModule extends Module
             'review_helpful_action' => get_url('/shop/review_helpful/'),
             'review_photos_enabled' => (int)ShopHelper::cfg('review_photos', 1) === 1,
             'stock_notify_action' => get_url('/shop/notify_stock/'),
+            'one_click_action' => get_url('/shop/one_click/'),
             'can_notify_stock' => !$inStock,
             'user_name' => $user['name'],
             'user_email' => $user['email'],
+            'user_phone' => $user['phone'],
             'similar_products' => $similarProducts,
             'related_products' => $relatedProducts,
             'recently_viewed' => $recentlyViewed,
@@ -782,6 +826,48 @@ class ShopModule extends Module
         $result = ShopHelper::addToCart($variantId, $qty);
         ShopHelper::flash($result['ok'] ? 'success' : 'error', $result['message']);
         $this->redirectBack();
+    }
+
+    public function one_click()
+    {
+        $this->ACL->turn(array('shop', 'view_catalog'));
+        if (empty($_SERVER['REQUEST_METHOD']) || strtoupper($_SERVER['REQUEST_METHOD']) !== 'POST') {
+            redirect('/shop/');
+        }
+        if (!ShopHelper::csrfCheck(isset($_POST['csrf_token']) ? $_POST['csrf_token'] : '')) {
+            ShopHelper::flash('error', 'Сессия истекла. Попробуйте ещё раз.');
+            $this->redirectBack('/shop/');
+        }
+        if (!ShopHelper::rateLimit('one_click', 10, 3600)) {
+            ShopHelper::flash('error', 'Слишком много заявок. Попробуйте через час.');
+            $this->redirectBack('/shop/');
+        }
+
+        $name = trim((string)(isset($_POST['oneclick_name']) ? $_POST['oneclick_name'] : ''));
+        $phone = trim((string)(isset($_POST['oneclick_phone']) ? $_POST['oneclick_phone'] : ''));
+        if ($name === '') {
+            ShopHelper::flash('error', 'Укажите имя.');
+            $this->redirectBack('/shop/');
+        }
+        if ($phone === '' || !ShopHelper::phoneValid($phone)) {
+            ShopHelper::flash('error', 'Укажите корректный телефон.');
+            $this->redirectBack('/shop/');
+        }
+
+        $variantId = isset($_POST['variant_id']) ? (int)$_POST['variant_id'] : 0;
+        $qty = isset($_POST['qty']) ? max(1, (int)$_POST['qty']) : 1;
+        $result = ShopHelper::addToCart($variantId, $qty);
+        if (!$result['ok']) {
+            ShopHelper::flash('error', $result['message']);
+            $this->redirectBack('/shop/');
+        }
+
+        $_SESSION['shop_oneclick'] = array(
+            'name' => mb_substr($name, 0, 255),
+            'phone' => mb_substr($phone, 0, 32),
+        );
+        ShopHelper::flash('success', 'Товар добавлен. Проверьте контактные данные и подтвердите заказ.');
+        redirect('/shop/checkout/');
     }
 
     public function update_cart()
@@ -1051,10 +1137,13 @@ class ShopModule extends Module
     {
         $this->ACL->turn(array('shop', 'place_orders'));
         $user = ShopHelper::currentUser();
+        $oneclick = isset($_SESSION['shop_oneclick']) && is_array($_SESSION['shop_oneclick'])
+            ? $_SESSION['shop_oneclick'] : array();
+        unset($_SESSION['shop_oneclick']);
         return $this->renderCheckout(array(
-            'customer_name' => $user['name'],
+            'customer_name' => !empty($oneclick['name']) ? (string)$oneclick['name'] : $user['name'],
             'email' => $user['email'],
-            'phone' => $user['phone'],
+            'phone' => !empty($oneclick['phone']) ? (string)$oneclick['phone'] : $user['phone'],
             'address' => '',
             'comment' => '',
             'delivery_method' => '',
@@ -1803,10 +1892,12 @@ class ShopModule extends Module
         foreach ($trail as $crumb) {
             $title = h($crumb['title']);
             $parts[] = empty($crumb['url'])
-                ? '<span>' . $title . '</span>'
-                : '<a href="' . h($crumb['url']) . '">' . $title . '</a>';
+                ? '<span class="breadcrumbs__item"><span class="breadcrumbs__item-name">' . $title . '</span></span>'
+                : '<span class="breadcrumbs__item"><a class="breadcrumbs__link" href="' . h($crumb['url']) . '">' . $title . '</a></span>';
         }
-        return '<div class="shop-breadcrumbs">' . implode(' / ', $parts) . '</div>';
+        return '<div class="shop-breadcrumbs breadcrumbs">'
+            . implode('<span class="breadcrumbs__separator" aria-hidden="true">–</span>', $parts)
+            . '</div>';
     }
 
     private function pageUrl($baseUrl, $page)

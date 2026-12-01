@@ -1,12 +1,6 @@
 <link rel="stylesheet" href="{{ template_path }}/css/shop.css" />
 <div class="shop-page">
-    <div class="shop-topbar">
-        <a href="{{ shop_url }}">Каталог</a>
-        <a href="{{ www_root }}/shop/cart/">Корзина</a>
-        <a href="{{ www_root }}/shop/orders/">Мои заказы</a>
-    </div>
-
-    {% if breadcrumbs %}{{ breadcrumbs }}{% endif %}
+{% if breadcrumbs %}{{ breadcrumbs }}{% endif %}
 
     <div class="shop-heading">
         <h1>Мои заказы</h1>

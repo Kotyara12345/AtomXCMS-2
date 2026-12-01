@@ -1,119 +1,156 @@
-<link rel="stylesheet" href="{{ template_path }}/css/shop.css?v=20261110" />
-<div class="shop-page">
-    <div class="shop-topbar">
-        <a href="{{ shop_url }}">Каталог</a>
-        <a href="{{ cart_url }}">Корзина{% if shop_cart_count %} ({{ shop_cart_count }}){% endif %}</a>
-        <a href="{{ favorites_url }}">Избранное</a>
-        <a href="{{ www_root }}/shop/orders/">Мои заказы</a>
-    </div>
-
-    {% if breadcrumbs %}{{ breadcrumbs }}{% endif %}
+<link rel="stylesheet" href="{{ template_path }}/css/shop.css?v=20261129" />
+<div class="shop-page shop-catalog{% if category %} shop-category-page{% endif %}">
+{% if breadcrumbs %}{{ breadcrumbs }}{% endif %}
 
     {% if flash %}
     <div class="shop-alert {% if flash.type == 'error' %}shop-alert-error{% else %}shop-alert-success{% endif %}">{{ flash.message|escape }}</div>
     {% endif %}
 
-    <div class="shop-layout">
-        <aside class="shop-sidebar">
+    <header class="catalog-hero">
+        <h1 class="catalog-title">{% if landing %}{{ landing.title|escape }}{% else %}{% if category %}{{ category.title|escape }}{% else %}Каталог товаров{% endif %}{% endif %}<span class="catalog-title__count">{{ products_count_label }}</span></h1>
+        {% if landing %}
+            {% if landing.description_html %}<div class="catalog-intro shop-landing-description">{{ landing.description_html }}</div>{% endif %}
+        {% else %}
+            {% if category.description_html %}<div class="catalog-intro shop-category-description">{{ category.description_html }}</div>{% endif %}
+        {% endif %}
+    </header>
+
+    {% if landing %}
+    <div class="catalog-landing-extras">
+        {% if landing_filter_groups %}
+        <div class="shop-landing-filters">
+            <span class="shop-landing-filters-label">Подборка:</span>
+            {% for group in landing_filter_groups %}
+            <span class="shop-landing-filter"><strong>{{ group.title|escape }}:</strong> {{ group.value_titles|escape }}</span>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% if landing.categories %}
+        <div class="shop-landing-categories">
+            Категории:
+            {% for landing_category in landing.categories %}
+            <a href="{{ landing_category.url }}">{{ landing_category.title|escape }}</a>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% if landing_pages %}
+    <div class="shop-landing-links">
+        <span class="shop-landing-links-label">Подборки в категории:</span>
+        {% for landing_page in landing_pages %}
+        <a href="{{ landing_page.url }}">{{ landing_page.title|escape }}</a>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="catalog-layout">
+        <aside class="catalog-sidebar">
+            {% if category %}<details class="category-switch"><summary>Категории каталога</summary>{{ categories_html }}</details>{% else %}
             {{ categories_html }}
+            {% endif %}
         </aside>
 
-        <section class="shop-main">
-            <div class="shop-heading">
-                <h1>{% if landing %}{{ landing.title|escape }}{% else %}{% if category %}{{ category.title|escape }}{% else %}Каталог товаров{% endif %}{% endif %}</h1>
-                {% if search_query %}<p class="shop-muted">Результаты поиска: «{{ search_query|escape }}»</p>{% endif %}
-                {% if landing %}
-                    {% if landing.description_html %}<div class="shop-category-description shop-landing-description">{{ landing.description_html }}</div>{% endif %}
-                    {% if landing_filter_groups %}
-                    <div class="shop-landing-filters">
-                        <span class="shop-landing-filters-label">Подборка:</span>
-                        {% for group in landing_filter_groups %}
-                        <span class="shop-landing-filter"><strong>{{ group.title|escape }}:</strong> {{ group.value_titles|escape }}</span>
-                        {% endfor %}
-                    </div>
-                    {% endif %}
-                    {% if landing.categories %}
-                    <div class="shop-landing-categories">
-                        Категории:
-                        {% for landing_category in landing.categories %}
-                        <a href="{{ landing_category.url }}">{{ landing_category.title|escape }}</a>
-                        {% endfor %}
-                    </div>
-                    {% endif %}
-                {% else %}
-                    {% if category.description_html %}<div class="shop-category-description">{{ category.description_html }}</div>{% endif %}
-                {% endif %}
-                <p class="shop-muted">Найдено товаров: {{ total }}</p>
-                {% if landing_pages %}
-                <div class="shop-landing-links">
-                    <span class="shop-landing-links-label">Подборки в категории:</span>
-                    {% for landing_page in landing_pages %}
-                    <a href="{{ landing_page.url }}">{{ landing_page.title|escape }}</a>
-                    {% endfor %}
-                </div>
-                {% endif %}
+        <section class="catalog-main">
+            {% if sort_options %}
+            <div class="catalog-sort">
+                {% for option in sort_options %}
+                <a class="catalog-chip{% if option.selected %} is-active{% endif %}" href="{{ option.url }}">{{ option.title|escape }}</a>
+                {% endfor %}
             </div>
+            {% endif %}
 
-            <form class="shop-toolbar" method="get" action="{{ search_action }}">
-                <input type="text" name="q" value="{{ search_query|escape }}" placeholder="Поиск по каталогу" />
-                <input class="shop-price-input" type="number" name="price_min" min="0" step="1" value="{{ filter_price_min }}" placeholder="Цена от" />
-                <input class="shop-price-input" type="number" name="price_max" min="0" step="1" value="{{ filter_price_max }}" placeholder="Цена до" />
-                <label class="shop-check"><input type="checkbox" name="in_stock" value="1"{% if filter_in_stock %} checked="checked"{% endif %} /> В наличии</label>
-                {% if attribute_filter_groups %}
-                <div class="shop-attr-filters">
+            <form class="catalog-filters" method="get" action="{{ search_action }}" data-catalog-filters>
+                <div class="catalog-filters__row">
+                    <details class="catalog-chip-dropdown">
+                        <summary class="catalog-chip">Цена</summary>
+                        <div class="catalog-filter__panel catalog-filter__panel--price">
+                            <input class="shop-price-input" aria-label="Минимальная цена" type="number" name="price_min" min="0" step="1" value="{{ filter_price_min }}" placeholder="Цена от" />
+                            <input class="shop-price-input" type="number" name="price_max" min="0" step="1" value="{{ filter_price_max }}" aria-label="Максимальная цена" placeholder="Цена до" />
+                            <button type="submit" class="catalog-filter__submit">Применить</button>
+                        </div>
+                    </details>
+
+                    {% if attribute_filter_groups %}
                     {% for group in attribute_filter_groups %}
-                    <div class="shop-attr-group">
-                        <div class="shop-attr-title">{{ group.title|escape }}</div>
-                        {% for value in group.values %}
-                        <label class="shop-check">
-                            <input type="checkbox" name="attr[{{ group.id }}][]" value="{{ value.id }}"{% if value.checked %} checked="checked"{% endif %} />
-                            {{ value.title|escape }}{% if value.count %} <span class="shop-muted">({{ value.count }})</span>{% endif %}
-                        </label>
-                        {% endfor %}
-                    </div>
+                    <details class="catalog-chip-dropdown">
+                        <summary class="catalog-chip">{{ group.title|escape }}</summary>
+                        <div class="catalog-filter__panel">
+                            {% for value in group.values %}
+                            <label class="shop-check">
+                                <input type="checkbox" name="attr[{{ group.id }}][]" value="{{ value.id }}"{% if value.checked %} checked="checked"{% endif %} />
+                                {{ value.title|escape }}{% if value.count %} <span class="shop-muted">({{ value.count }})</span>{% endif %}
+                            </label>
+                            {% endfor %}
+                            <button type="submit" class="catalog-filter__submit">Применить</button>
+                        </div>
+                    </details>
                     {% endfor %}
+                    {% endif %}
+
+                    <label class="catalog-chip catalog-chip--toggle{% if filter_in_stock %} is-active{% endif %}">
+                        <input type="checkbox" name="in_stock" value="1"{% if filter_in_stock %} checked="checked"{% endif %} data-auto-submit />
+                        <span>В наличии</span>
+                    </label>
+
+                    {% if filter_active %}
+                    <a class="catalog-chip catalog-chip--reset" href="{{ filter_reset_url }}">Сбросить</a>
+                    {% endif %}
                 </div>
-                {% endif %}
-                {% if sort_options %}
-                <select name="sort">
-                    {% for option in sort_options %}
-                    <option value="{{ option.value }}"{% if option.selected %} selected="selected"{% endif %}>{{ option.title|escape }}</option>
-                    {% endfor %}
-                </select>
-                {% endif %}
-                <button type="submit" class="shop-btn">Применить</button>
-                {% if filter_active %}<a class="shop-filter-reset" href="{{ filter_reset_url }}">Сбросить</a>{% endif %}
             </form>
 
             {% if featured_products %}
-            <div class="shop-featured">
-                <h2 class="shop-section-title">Рекомендуемые</h2>
-                <div class="shop-grid">
+            <div class="catalog-featured shop-featured">
+                <h2 class="catalog-section-title">Рекомендуемые</h2>
+                <div class="catalog-grid">
                     {% for product in featured_products %}
-                    <article class="shop-card">
-                        <a class="shop-card-image" href="{{ product.url }}">
-                            {% if product.image_url %}
-                            <img src="{{ product.image_url }}" alt="{{ product.title|escape }}" loading="lazy" />
+                    <article class="catalog-card shop-card">
+                        <div class="catalog-card__media shop-card-image">
+                            <a class="catalog-card__image" href="{{ product.url }}">
+                                {% if product.image_url %}
+                                <img src="{{ product.image_url }}" alt="{{ product.title|escape }}" loading="lazy" />
+                                {% else %}
+                                <span class="shop-noimage">Нет фото</span>
+                                {% endif %}
+                            </a>
+                            {% if product.price_discount_percent %}
+                            <span class="catalog-card__sticker">−{{ product.price_discount_percent }}%</span>
+                            {% endif %}
+                            {% if is_logged_in %}
+                            <form class="catalog-card__favorite" method="post" action="{{ favorite_action }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+                                <input type="hidden" name="product_id" value="{{ product.id }}" />
+                                <input type="hidden" name="return" value="{{ return_url|escape }}" />
+                                <button type="submit" title="В избранное" aria-label="В избранное">
+                                    <svg width="20" height="17" viewBox="0 0 22 19" aria-hidden="true"><path d="M20.6 2.7C19.5 1 17.6 0 15 0c-1.7 0-3 .8-3.9 1.6l-.1.1-.1-.1C10 .8 8.7 0 7 0 4.4 0 2.5 1 1.4 2.7.3 4.2 0 6 0 7.5c0 2.8 1.6 5.1 3.4 6.9 1.9 1.9 4.4 3.4 6.8 4.4.5.2 1.1.2 1.6 0 2.4-1 4.9-2.5 6.8-4.4C20.4 12.6 22 10.3 22 7.5c0-1.5-.3-3.3-1.4-4.8z" fill="currentColor"/></svg>
+                                </button>
+                            </form>
                             {% else %}
-                            <span class="shop-noimage">Нет фото</span>
+                            <a class="catalog-card__favorite" href="{{ login_url }}" title="В избранное" aria-label="В избранное">
+                                <svg width="20" height="17" viewBox="0 0 22 19" aria-hidden="true"><path d="M20.6 2.7C19.5 1 17.6 0 15 0c-1.7 0-3 .8-3.9 1.6l-.1.1-.1-.1C10 .8 8.7 0 7 0 4.4 0 2.5 1 1.4 2.7.3 4.2 0 6 0 7.5c0 2.8 1.6 5.1 3.4 6.9 1.9 1.9 4.4 3.4 6.8 4.4.5.2 1.1.2 1.6 0 2.4-1 4.9-2.5 6.8-4.4C20.4 12.6 22 10.3 22 7.5c0-1.5-.3-3.3-1.4-4.8z" fill="currentColor"/></svg>
+                            </a>
                             {% endif %}
-                        </a>
-                        <div class="shop-card-body">
-                            <h2 class="shop-card-title"><a href="{{ product.url }}">{{ product.title|escape }}</a></h2>
-                            {% if product.rating_count %}
-                            <div class="shop-card-rating"><span class="shop-stars">{{ product.rating_stars }}</span> {{ product.rating_avg_formatted }} ({{ product.rating_count }})</div>
-                            {% endif %}
-                            <div class="shop-card-footer">
-                                <div class="shop-card-price">
-                                    {% if product.price_from_formatted %}
-                                    <span class="shop-price">{{ product.price_from_formatted }}</span>
-                                    {% if product.price_from_compare_formatted %} <span class="shop-price-old">{{ product.price_from_compare_formatted }}</span> <span class="shop-badge-discount">−{{ product.price_discount_percent }}%</span>{% endif %}
-                                    {% else %}
-                                    <span class="shop-muted">Цена по запросу</span>
-                                    {% endif %}
-                                </div>
-                                <a class="shop-btn shop-btn-small" href="{{ product.url }}">Подробнее</a>
+                        </div>
+                        <div class="catalog-card__body shop-card-body">
+                            <div class="catalog-card__price shop-card-price">
+                                {% if product.price_from_formatted %}
+                                <span class="shop-price">{{ product.price_from_formatted }}</span>
+                                {% if product.price_from_compare_formatted %}<span class="shop-price-old">{{ product.price_from_compare_formatted }}</span><span class="shop-badge-discount">−{{ product.price_discount_percent }}%</span>{% endif %}
+                                {% else %}
+                                <span class="shop-muted">Цена по запросу</span>
+                                {% endif %}
                             </div>
+                            <h2 class="catalog-card__title shop-card-title"><a href="{{ product.url }}">{{ product.title|escape }}</a></h2>
+                            <div class="catalog-card__meta">
+                            <span class="catalog-card__rating shop-card-rating">
+                                <span class="shop-stars">☆</span>
+                                <span>{% if product.rating_count %}{{ product.rating_avg_formatted }}{% else %}0{% endif %}</span>
+                                {% if product.rating_count %}<span class="shop-muted">({{ product.rating_count }})</span>{% endif %}
+                            </span>
+                            <span class="catalog-card__stock{% if product.catalog_stock %} is-instock{% else %} is-out{% endif %}">{% if product.catalog_stock %}В наличии: {{ product.catalog_stock }}{% else %}Нет в наличии{% endif %}</span>
+                        </div>
+                            <a class="catalog-card__buy" href="{{ product.url }}">В корзину</a>
                         </div>
                     </article>
                     {% endfor %}
@@ -122,38 +159,54 @@
             {% endif %}
 
             {% if products %}
-            <div class="shop-grid">
+            <div class="catalog-grid">
                 {% for product in products %}
-                <article class="shop-card">
-                    <a class="shop-card-image" href="{{ product.url }}">
-                        {% if product.image_url %}
-                        <img src="{{ product.image_url }}" alt="{{ product.title|escape }}" loading="lazy" />
+                <article class="catalog-card shop-card">
+                    <div class="catalog-card__media shop-card-image">
+                        <a class="catalog-card__image" href="{{ product.url }}">
+                            {% if product.image_url %}
+                            <img src="{{ product.image_url }}" alt="{{ product.title|escape }}" loading="lazy" />
+                            {% else %}
+                            <span class="shop-noimage">Нет фото</span>
+                            {% endif %}
+                        </a>
+                        {% if product.price_discount_percent %}
+                        <span class="catalog-card__sticker">−{{ product.price_discount_percent }}%</span>
+                        {% endif %}
+                        {% if is_logged_in %}
+                        <form class="catalog-card__favorite" method="post" action="{{ favorite_action }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+                            <input type="hidden" name="product_id" value="{{ product.id }}" />
+                            <input type="hidden" name="return" value="{{ return_url|escape }}" />
+                            <button type="submit" title="В избранное" aria-label="В избранное">
+                                <svg width="20" height="17" viewBox="0 0 22 19" aria-hidden="true"><path d="M20.6 2.7C19.5 1 17.6 0 15 0c-1.7 0-3 .8-3.9 1.6l-.1.1-.1-.1C10 .8 8.7 0 7 0 4.4 0 2.5 1 1.4 2.7.3 4.2 0 6 0 7.5c0 2.8 1.6 5.1 3.4 6.9 1.9 1.9 4.4 3.4 6.8 4.4.5.2 1.1.2 1.6 0 2.4-1 4.9-2.5 6.8-4.4C20.4 12.6 22 10.3 22 7.5c0-1.5-.3-3.3-1.4-4.8z" fill="currentColor"/></svg>
+                            </button>
+                        </form>
                         {% else %}
-                        <span class="shop-noimage">Нет фото</span>
+                        <a class="catalog-card__favorite" href="{{ login_url }}" title="В избранное" aria-label="В избранное">
+                            <svg width="20" height="17" viewBox="0 0 22 19" aria-hidden="true"><path d="M20.6 2.7C19.5 1 17.6 0 15 0c-1.7 0-3 .8-3.9 1.6l-.1.1-.1-.1C10 .8 8.7 0 7 0 4.4 0 2.5 1 1.4 2.7.3 4.2 0 6 0 7.5c0 2.8 1.6 5.1 3.4 6.9 1.9 1.9 4.4 3.4 6.8 4.4.5.2 1.1.2 1.6 0 2.4-1 4.9-2.5 6.8-4.4C20.4 12.6 22 10.3 22 7.5c0-1.5-.3-3.3-1.4-4.8z" fill="currentColor"/></svg>
+                        </a>
                         {% endif %}
-                    </a>
-                    <div class="shop-card-body">
-                        {% if product.category_title %}
-                        <div class="shop-card-category">{{ product.category_title|escape }}</div>
-                        {% endif %}
-                        <h2 class="shop-card-title"><a href="{{ product.url }}">{{ product.title|escape }}</a></h2>
-                        {% if product.short_description_html %}
-                        <div class="shop-card-description">{{ product.short_description_html }}</div>
-                        {% endif %}
-                        {% if product.rating_count %}
-                        <div class="shop-card-rating"><span class="shop-stars">{{ product.rating_stars }}</span> {{ product.rating_avg_formatted }} ({{ product.rating_count }})</div>
-                        {% endif %}
-                        <div class="shop-card-footer">
-                            <div class="shop-card-price">
-                                {% if product.price_from_formatted %}
-                                <span class="shop-price">{{ product.price_from_formatted }}</span>
-                                {% if product.price_from_compare_formatted %} <span class="shop-price-old">{{ product.price_from_compare_formatted }}</span> <span class="shop-badge-discount">−{{ product.price_discount_percent }}%</span>{% endif %}
-                                {% else %}
-                                <span class="shop-muted">Цена по запросу</span>
-                                {% endif %}
-                            </div>
-                            <a class="shop-btn shop-btn-small" href="{{ product.url }}">Подробнее</a>
+                    </div>
+                    <div class="catalog-card__body shop-card-body">
+                        <div class="catalog-card__price shop-card-price">
+                            {% if product.price_from_formatted %}
+                            <span class="shop-price">{{ product.price_from_formatted }}</span>
+                            {% if product.price_from_compare_formatted %}<span class="shop-price-old">{{ product.price_from_compare_formatted }}</span><span class="shop-badge-discount">−{{ product.price_discount_percent }}%</span>{% endif %}
+                            {% else %}
+                            <span class="shop-muted">Цена по запросу</span>
+                            {% endif %}
                         </div>
+                        <h2 class="catalog-card__title shop-card-title"><a href="{{ product.url }}">{{ product.title|escape }}</a></h2>
+                        <div class="catalog-card__meta">
+                            <span class="catalog-card__rating shop-card-rating">
+                                <span class="shop-stars">☆</span>
+                                <span>{% if product.rating_count %}{{ product.rating_avg_formatted }}{% else %}0{% endif %}</span>
+                                {% if product.rating_count %}<span class="shop-muted">({{ product.rating_count }})</span>{% endif %}
+                            </span>
+                            <span class="catalog-card__stock{% if product.catalog_stock %} is-instock{% else %} is-out{% endif %}">{% if product.catalog_stock %}В наличии: {{ product.catalog_stock }}{% else %}Нет в наличии{% endif %}</span>
+                        </div>
+                        <a class="catalog-card__buy" href="{{ product.url }}">В корзину</a>
                     </div>
                 </article>
                 {% endfor %}
@@ -167,4 +220,48 @@
             {% endif %}
         </section>
     </div>
+
+    {% if recently_viewed %}
+    <section class="catalog-history">
+        <h2 class="catalog-section-title">Вы смотрели</h2>
+        <div class="catalog-history__list">
+            {% for item in recently_viewed %}
+            <a class="catalog-history__item shop-card" href="{{ item.url }}">
+                {% if item.image_url %}<img src="{{ item.image_url }}" alt="{{ item.title|escape }}" loading="lazy" />{% endif %}
+                <span class="catalog-history__title">{{ item.title|escape }}</span>
+                <strong class="catalog-history__price">{{ item.price_from_formatted }}</strong>
+            </a>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
 </div>
+
+<script>
+(function () {
+    var form = document.querySelector('[data-catalog-filters]');
+    if (!form) return;
+    var autoSubmit = form.querySelectorAll('[data-auto-submit]');
+    Array.prototype.forEach.call(autoSubmit, function (input) {
+        input.addEventListener('change', function () {
+            var chip = input.closest('.catalog-chip--toggle');
+            if (chip) chip.classList.toggle('is-active', input.checked);
+            form.submit();
+        });
+    });
+    var panels = form.querySelectorAll('.catalog-chip-dropdown');
+    Array.prototype.forEach.call(panels, function (panel) {
+        panel.addEventListener('toggle', function () {
+            if (!panel.open) return;
+            Array.prototype.forEach.call(panels, function (other) {
+                if (other !== panel) other.open = false;
+            });
+        });
+    });
+    document.addEventListener('click', function (event) {
+        Array.prototype.forEach.call(panels, function (panel) {
+            if (panel.open && !panel.contains(event.target)) panel.open = false;
+        });
+    });
+})();
+</script>

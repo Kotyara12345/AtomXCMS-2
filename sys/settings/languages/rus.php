@@ -134,7 +134,7 @@ return array(
 	'Subforum is empty' 			=> 'Эта категория пока пуста',
 	'No categories' 				=> '<p>Не найдено ни одного раздела</p>',
 	'Home' 							=> 'Главная',
-	'Separator' 					=> '  &raquo ',
+	'Separator' 					=> ' – ',
 	'No posts' 						=> 'Нет сообщений',
 	'To last post' 					=> 'К последнему сообщению',
 	'To last' 						=> 'К последнему...',

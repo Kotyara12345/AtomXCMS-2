@@ -133,7 +133,7 @@ return array(
 	'Subforum is empty' 			=> 'This category is empty',
 	'No categories' 				=> '<p>Не found on any partition</p>',
 	'Home' 							=> 'Home',
-	'Separator' 					=> '  &raquo ',
+	'Separator' 					=> ' – ',
 	'No posts' 						=> 'No posts',
 	'To last post' 					=> 'To last post',
 	'To last' 						=> 'To last...',
