@@ -9,6 +9,18 @@ $acl_rules = array (
   'news.add_materials' => array(
     'groups' => array(2,3,4,1,),
   ),
+  'news.publish_materials' => array(
+    'groups' => array(3,4,),
+  ),
+  'news.manage_revisions' => array(
+    'groups' => array(3,4,),
+  ),
+  'news.schedule_materials' => array(
+    'groups' => array(3,4,),
+  ),
+  'news.manage_seo_templates' => array(
+    'groups' => array(3,4,),
+  ),
   'news.use_attaches' => array(
     'groups' => array(2,3,4,1,),
   ),
