@@ -100,7 +100,7 @@
 			'border-radius:5px;background:#1b5a8a;color:#fff;font:inherit;font-weight:700;line-height:1.2;' +
 			'text-transform:none;cursor:pointer}' +
 			'#atm-cookie-notice .atm-cookie-notice__accept:hover{background:#2470a8}' +
-			'@media (max-width:600px){#atm-cookie-notice{left:12px;right:12px;bottom:12px;width:auto;max-width:none}}' +
+			'@media (max-width:900px){#atm-cookie-notice{position:static;width:auto;max-width:none;margin:12px}}' +
 			'@media print{#atm-cookie-notice{display:none}}'
 		));
 		document.head.appendChild(style);

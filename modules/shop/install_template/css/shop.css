@@ -1235,6 +1235,63 @@
     font: inherit;
 }
 
+/* Star rating input */
+.shop-review-form__rating {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.shop-review-form__rating legend {
+    margin-bottom: 4px;
+    padding: 0;
+    color: #526b80;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.shop-rating-input {
+    display: inline-flex;
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    gap: 2px;
+}
+
+.shop-review-form .shop-rating-input__radio {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.shop-review-form .shop-rating-input__star {
+    display: inline-block;
+    margin: 0;
+    padding: 0;
+    color: #cfd8e3;
+    font-size: 28px;
+    font-weight: 400;
+    line-height: 1;
+    cursor: pointer;
+    transition: color .15s ease;
+}
+
+.shop-rating-input__star:hover,
+.shop-rating-input__star:hover ~ .shop-rating-input__star,
+.shop-rating-input__radio:checked ~ .shop-rating-input__star {
+    color: #ffb800;
+}
+
+.shop-rating-input__radio:focus-visible + .shop-rating-input__star {
+    outline: 2px solid #5b7fff;
+    outline-offset: 2px;
+    border-radius: 3px;
+}
+
 /* -------------------------------------------------------------------------
  * Product detail page (Aspro Lightshop style)
  * ---------------------------------------------------------------------- */
@@ -1317,6 +1374,15 @@
     margin-bottom: 40px;
 }
 
+.product-detail__gallery,
+.product-detail__info,
+.product-gallery,
+.product-gallery__main,
+.product-gallery__link {
+    min-width: 0;
+    max-width: 100%;
+}
+
 /* Gallery */
 .product-gallery {
     display: block;
@@ -1348,8 +1414,8 @@
     display: block;
     width: 100%;
     aspect-ratio: 1 / 1;
-    object-fit: cover;
-    background: var(--pd-bg);
+    object-fit: contain;
+    background: #fff;
 }
 
 .product-gallery__sticker {
@@ -1401,6 +1467,64 @@
 .product-gallery__thumb.is-active {
     border-color: var(--pd-accent);
     opacity: 1;
+}
+
+.product-image-dialog {
+    width: min(92vw, 1080px);
+    max-width: none;
+    max-height: 92vh;
+    margin: auto;
+    padding: 16px;
+    overflow: visible;
+    border: 0;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, .28);
+}
+
+.product-image-dialog::backdrop {
+    background: rgba(11, 18, 32, .72);
+}
+
+.product-image-dialog img {
+    display: block;
+    max-width: 100%;
+    max-height: calc(92vh - 32px);
+    object-fit: contain;
+}
+
+.product-image-dialog__close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    min-width: 34px;
+    max-width: 34px;
+    height: 34px;
+    box-sizing: border-box;
+    padding: 0;
+    border: 1px solid var(--pd-line);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .94);
+    color: var(--pd-ink);
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.product-image-dialog__close:hover {
+    border-color: var(--pd-accent);
+    color: var(--pd-accent);
+}
+
+.product-image-dialog__close:focus-visible,
+.product-gallery__link:focus-visible,
+.product-gallery__thumb:focus-visible {
+    outline: 3px solid var(--pd-accent);
+    outline-offset: 3px;
 }
 
 /* Info column */
@@ -2033,6 +2157,27 @@
 @media (max-width: 640px) {
     .shop-product-page {
         padding: 16px 12px 40px;
+        overflow-x: hidden;
+    }
+
+    .shop-product-page .product-detail,
+    .shop-product-page .product-detail__gallery,
+    .shop-product-page .product-gallery {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .shop-product-page .product-gallery--thumbs {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: "main" "thumbs";
+    }
+
+    .shop-product-page .product-gallery__thumbs {
+        display: flex;
+        width: 100%;
+        min-width: 0;
+        overflow-x: auto;
     }
 
     .product-detail__head h1 {
@@ -2046,6 +2191,13 @@
     .product-gallery__thumb {
         width: 68px;
         height: 68px;
+    }
+
+    .product-gallery__main,
+    .product-gallery__link,
+    .product-gallery__main img {
+        width: 100%;
+        max-width: 100%;
     }
 
     .product-counter {

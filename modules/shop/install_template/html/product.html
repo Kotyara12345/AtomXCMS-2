@@ -12,7 +12,7 @@
             <div class="product-gallery{% if gallery %} product-gallery--thumbs{% endif %}">
                 <div class="product-gallery__main">
                     {% if product.image_url %}
-                    <a class="product-gallery__link" href="{{ product.image_url }}" target="_blank" rel="noopener" data-gallery-main-link>
+                    <a class="product-gallery__link" href="{{ product.image_url }}" target="_blank" rel="noopener" data-gallery-main-link aria-haspopup="dialog">
                         <img src="{{ product.image_url }}" alt="{{ product.title|escape }}" data-gallery-main />
                     </a>
                     {% else %}
@@ -25,7 +25,7 @@
                 {% if gallery %}
                 <div class="product-gallery__thumbs" data-gallery-thumbs>
                     {% for image in gallery %}
-                    <button type="button" class="product-gallery__thumb" data-full="{{ image.full_url }}" data-preview="{{ image.image_url }}">
+                    <button type="button" class="product-gallery__thumb" data-full="{{ image.full_url }}" data-preview="{{ image.image_url }}" aria-label="Показать дополнительное изображение товара">
                         <img src="{{ image.image_url }}" alt="{{ product.title|escape }}" loading="lazy" />
                     </button>
                     {% endfor %}
@@ -68,21 +68,20 @@
             </header>
 
             {% if variants %}
+            <div class="product-price" data-price-block>
+                <span class="product-price__new" data-price>{{ initial_price_formatted }}</span>
+                {% if initial_compare_formatted %}
+                <span class="product-price__old" data-old-price>{{ initial_compare_formatted }}</span>
+                <span class="product-price__badge" data-discount>−{{ initial_discount_percent }}%</span>
+                {% else %}
+                <span class="product-price__old" data-old-price hidden></span>
+                <span class="product-price__badge" data-discount hidden></span>
+                {% endif %}
+            </div>
             {% if in_stock %}
             <form class="product-buy" method="post" action="{{ form_action }}" data-buy-form>
                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
                 <input type="hidden" name="return" value="{{ return_url }}" />
-
-                <div class="product-price" data-price-block>
-                    <span class="product-price__new" data-price>{{ initial_price_formatted }}</span>
-                    {% if initial_compare_formatted %}
-                    <span class="product-price__old" data-old-price>{{ initial_compare_formatted }}</span>
-                    <span class="product-price__badge" data-discount>−{{ initial_discount_percent }}%</span>
-                    {% else %}
-                    <span class="product-price__old" data-old-price hidden></span>
-                    <span class="product-price__badge" data-discount hidden></span>
-                    {% endif %}
-                </div>
 
                 <div class="product-variants">
                     {% for variant in variants %}
@@ -138,7 +137,7 @@
                     <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
                     <input type="hidden" name="product_id" value="{{ product.id }}" />
                     <input type="hidden" name="return" value="{{ return_url }}" />
-                    <input type="email" name="email" value="{{ user_email|escape }}" placeholder="Ваш e-mail" required="required" />
+                    <input type="email" name="email" value="{{ user_email|escape }}" placeholder="Ваш e-mail" aria-label="Ваш e-mail" required="required" />
                     <button type="submit" class="shop-btn shop-btn-small">Сообщить о поступлении</button>
                 </form>
             </div>
@@ -257,15 +256,21 @@
                 <label>E-mail
                     <input type="email" name="email" value="{{ user_email|escape }}" maxlength="255" required="required" />
                 </label>
-                <label>Оценка
-                    <select name="rating" required="required">
-                        <option value="5">5 — отлично</option>
-                        <option value="4">4 — хорошо</option>
-                        <option value="3">3 — нормально</option>
-                        <option value="2">2 — плохо</option>
-                        <option value="1">1 — ужасно</option>
-                    </select>
-                </label>
+                <fieldset class="shop-review-form__rating">
+                    <legend>Оценка</legend>
+                    <div class="shop-rating-input" role="radiogroup" aria-label="Оценка">
+                        <input class="shop-rating-input__radio" type="radio" id="rating-5" name="rating" value="5" required="required" />
+                        <label class="shop-rating-input__star" for="rating-5" title="Отлично" aria-label="Отлично">★</label>
+                        <input class="shop-rating-input__radio" type="radio" id="rating-4" name="rating" value="4" />
+                        <label class="shop-rating-input__star" for="rating-4" title="Хорошо" aria-label="Хорошо">★</label>
+                        <input class="shop-rating-input__radio" type="radio" id="rating-3" name="rating" value="3" />
+                        <label class="shop-rating-input__star" for="rating-3" title="Нормально" aria-label="Нормально">★</label>
+                        <input class="shop-rating-input__radio" type="radio" id="rating-2" name="rating" value="2" />
+                        <label class="shop-rating-input__star" for="rating-2" title="Плохо" aria-label="Плохо">★</label>
+                        <input class="shop-rating-input__radio" type="radio" id="rating-1" name="rating" value="1" />
+                        <label class="shop-rating-input__star" for="rating-1" title="Ужасно" aria-label="Ужасно">★</label>
+                    </div>
+                </fieldset>
                 <label>Отзыв
                     <textarea name="text" rows="4" maxlength="5000" required="required"></textarea>
                 </label>
@@ -365,6 +370,11 @@
     {% endif %}
 </div>
 
+<dialog class="product-image-dialog" data-gallery-dialog aria-label="Просмотр изображения товара">
+    <button class="product-image-dialog__close" type="button" data-gallery-dialog-close aria-label="Закрыть просмотр">×</button>
+    <img src="" alt="" data-gallery-dialog-image />
+</dialog>
+
 <script>
 (function () {
     var page = document.querySelector('.shop-product-page');
@@ -372,7 +382,55 @@
 
     var mainImage = page.querySelector('[data-gallery-main]');
     var mainLink = page.querySelector('[data-gallery-main-link]');
+    var galleryDialog = document.querySelector('[data-gallery-dialog]');
+    var dialogImage = galleryDialog && galleryDialog.querySelector('[data-gallery-dialog-image]');
+    var dialogClose = galleryDialog && galleryDialog.querySelector('[data-gallery-dialog-close]');
     var thumbs = page.querySelectorAll('[data-gallery-thumb], .product-gallery__thumb');
+    var initialImage = mainLink && mainLink.href ? mainLink.href : '';
+
+    function galleryImages() {
+        var images = initialImage ? [initialImage] : [];
+        Array.prototype.forEach.call(thumbs, function (thumb) {
+            var image = thumb.getAttribute('data-full') || thumb.getAttribute('data-preview');
+            if (!image) return;
+            image = new URL(image, window.location.href).href;
+            if (images.indexOf(image) === -1) images.push(image);
+        });
+        return images;
+    }
+
+    function showDialogImage(index) {
+        var images = galleryImages();
+        if (!images.length || !dialogImage) return;
+        index = (index + images.length) % images.length;
+        dialogImage.src = images[index];
+        dialogImage.alt = mainImage.alt;
+        galleryDialog.setAttribute('data-gallery-index', index);
+    }
+
+    function openGalleryDialog(event) {
+        if (!galleryDialog || !dialogImage || typeof galleryDialog.showModal !== 'function') return;
+        event.preventDefault();
+        var images = galleryImages();
+        var index = images.indexOf(mainLink.href);
+        showDialogImage(index < 0 ? 0 : index);
+        galleryDialog.showModal();
+    }
+
+    if (mainLink && mainImage) mainLink.addEventListener('click', openGalleryDialog);
+    if (dialogClose) dialogClose.addEventListener('click', function () { galleryDialog.close(); });
+    if (galleryDialog) galleryDialog.addEventListener('click', function (event) {
+        if (event.target === galleryDialog) galleryDialog.close();
+    });
+    if (galleryDialog) galleryDialog.addEventListener('keydown', function (event) {
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+        var images = galleryImages();
+        if (images.length < 2) return;
+        event.preventDefault();
+        var index = parseInt(galleryDialog.getAttribute('data-gallery-index'), 10) || 0;
+        showDialogImage(index + (event.key === 'ArrowRight' ? 1 : -1));
+    });
+
     Array.prototype.forEach.call(thumbs, function (thumb) {
         thumb.addEventListener('click', function () {
             if (!mainImage) return;
@@ -386,9 +444,9 @@
 
     var form = page.querySelector('[data-buy-form]');
     if (form) {
-        var priceNode = form.querySelector('[data-price]');
-        var oldNode = form.querySelector('[data-old-price]');
-        var discountNode = form.querySelector('[data-discount]');
+        var priceNode = page.querySelector('[data-price]');
+        var oldNode = page.querySelector('[data-old-price]');
+        var discountNode = page.querySelector('[data-discount]');
         var articleNode = page.querySelector('[data-article]');
         var stockLine = form.querySelector('[data-stock-line]');
         var qty = form.querySelector('input[name="qty"]');
