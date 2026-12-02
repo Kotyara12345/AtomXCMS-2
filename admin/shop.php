@@ -1515,10 +1515,11 @@ function shop_admin_editor_script()
 {
     $base = h(WWW_ROOT . '/sys/plugins/wysibb/public');
     $emojiBase = h(WWW_ROOT . '/sys/js/emoji');
+	$presetVersion = @filemtime(ROOT . '/sys/plugins/wysibb/public/fapos2.js');
     return '<link rel="stylesheet" href="' . $base . '/wbbtheme.css" />'
         . '<link rel="stylesheet" href="' . $emojiBase . '/emoji-picker.css" />'
         . '<script src="' . $base . '/jquery.wysibb.min.js"></script>'
-        . '<script src="' . $base . '/fapos2.js"></script>'
+        . '<script src="' . $base . '/fapos2.js?v=' . (int)$presetVersion . '"></script>'
         . '<script src="' . $emojiBase . '/emoji-picker.js"></script>'
         . '<script>'
         . '$(function () {'

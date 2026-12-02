@@ -1,4 +1,13 @@
 WBBPRESET = {
+	smileList: (function () {
+		var script = document.currentScript;
+		var source = script && script.src ? script.src : '';
+		var base = source.replace(/\/sys\/plugins\/wysibb\/public\/fapos2\.js(?:\?.*)?$/, '');
+		var smiles = [[':)','smile.gif'],['=)','tongue.gif'],['%)','nifiga.gif'],[':D','lol.gif'],['gg)','gg.gif'],[':(','plak.gif'],['=0','glaza.gif'],[';)','biggrin2.gif'],[':0','biggrin.gif'],[':|','cool.gif'],['0_o','fing.gif'],[':baks:','baks.gif'],[':bis:','bis.gif'],[':girl:','girl.gif'],[':gordo:','gordo.gif'],[':gy:','gy.gif'],[':girlgy:','girlgy.gif'],[':haha:','haha.gif'],[':helpme:','helpme.gif'],[':hm:','hm.gif'],[':hnyk:','hnyk.gif'],[':idea:','idea.gif'],[':hrap:','hrap.gif'],[':ispug:','ispug.gif'],[':jahu:','jahu.gif'],[':girlhnyk:','girlhnyk.gif'],[':mat:','mat.gif'],[':mda:','mda.gif'],[':mdya:','mdya.gif'],[':or:','or.gif'],[':pardon:','pardon.gif'],[':plak:','plak.gif'],[':plaksa:','plaksa.gif'],[':plaksa2:','plaksa2.gif'],[':rzhu:','rzhu.gif'],[':sad:','sad.gif'],[':sarkastik:','sarkastik.gif'],[':sorri:','sorri.gif'],[':stranno:','stranno.gif'],[':tanz:','tanz.gif'],[':umora:','umora.gif'],[':ura:','ura.gif'],[':vopros:','vopros.gif'],[':wink:','wink.gif'],[':wutka:','wutka.gif'],[':ww:','ww.gif'],[':yeh:','yeh.gif'],[':zharko:','zharko.gif'],[':zlaya:','zlaya.gif'],[':zloy:','zloy.gif'],[':wall:','wall.gif']];
+		return smiles.map(function (smile) {
+			return {title: smile[0], img: '<img src="' + base + '/sys/img/smiles/fapos/' + smile[1] + '" class="sm">', bbcode: smile[0]};
+		});
+	})(),
 	buttons: 'bold,italic,underline,strike,|,justifyleft,justifycenter,justifyright,|,smilebox,|,code,quote,spoiler,hide,bullist,numlist,|,link,img,video,|,fontcolor,fontsize,fontheader,removeFormat',
 	traceTextarea: false,
 	imgupload: false,

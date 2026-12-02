@@ -280,6 +280,7 @@ if (!function_exists('atm_admin_audit_actions')) {
 			'audit_export'         => __('Audit log exported'),
 			'notifications_read'   => __('Notifications read'),
 			'bulk_moderated'       => __('Bulk moderation'),
+			'cms_update_checked'   => __('CMS update checked'),
 		);
 	}
 }

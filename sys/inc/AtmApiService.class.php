@@ -34,40 +34,10 @@ class AtmApiService {
 
 	public static function getLastVersion()
     {
-		$id = 'versions.txt';
-		$ids = self::$apiUrl . 'cdn/' . $id;
-		$cache = new Cache;
-		$cache->dirLevel = 0;
-		//$cache->lifeTime = 20;
-		$cache->cacheDir = ROOT . '/sys/tmp/cdn/';
-		
-	
-		if ($cache->check($id)) { 
-			return $cache->read($id);
-		}
-	
-		
-		$context  = stream_context_create(array('http' => array('method'  => 'GET', 'timeout' => 2)));
-		$new_ver = @file_get_contents($ids, false, $context);
-		
-		
-		if (trim($new_ver) <= FPS_VERSION) {
-			$new_ver = true;
-		}
-
-		
-		preg_match('#(\d{1,2})(.?\d{1,2})(.?\d{0,2})([a-zA-Z. +-_-]{0,30})#i', $new_ver, $matches);
-		if (empty($matches)) $matches = array(0);
-		if ($matches[0] == true) {
-			$matches = $matches[0]; 
-		} else {
-			$matches = '';
-		}
-	
-		
-		$cache->write($matches, $id);
-		
-		return $matches;
+		include_once __DIR__ . '/cms_updates.lib.php';
+		$status = atm_cms_updates_cached_status();
+		return !empty($status['update_available']) && !empty($status['remote_version'])
+			? $status['remote_version'] : '';
 	}
 
 	

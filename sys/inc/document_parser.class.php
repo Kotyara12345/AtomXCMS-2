@@ -187,7 +187,9 @@ class Document_Parser {
 		include $path;
 		
 		if (isset($smilesList) && is_array($smilesList)) {
-			$markers['smiles_list'] = (isset($smilesInfo) && isset($smilesInfo['show_count'])) ? array_slice($smilesList, 0, $smilesInfo['show_count']) : $smilesList;
+			// The WysiBB smilebox already has a scrollable panel. Passing the
+			// complete set keeps legacy smiles available in the editor too.
+			$markers['smiles_list'] = $smilesList;
 		} else {
 			$markers['smiles_list'] = array();
 		}

@@ -6,6 +6,7 @@
         <div class="shop-success-icon">✓</div>
         <h1>Спасибо! Заказ оформлен</h1>
         <p>Номер заказа: <strong>№{{ order.number }}</strong></p>
+		<p class="shop-success-contact">Менеджер свяжется с вами по указанным при оформлении контактам, чтобы подтвердить заказ.</p>
         <p>Мы отправили подтверждение на <strong>{{ order.email|escape }}</strong>.</p>
         <p>Статус: <span class="shop-status shop-status-{{ order.status }}">{{ order.status_label|escape }}</span></p>
         <p>Сумма заказа: <strong>{{ order.total_formatted }}</strong></p>

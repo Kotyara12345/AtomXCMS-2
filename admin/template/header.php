@@ -241,7 +241,7 @@ $atmServerLabels = array(
 
 				$new_ver = AtmApiService::getLastVersion();
 				$newVersion = ($new_ver)
-					? '<a href="https://github.com/Drunyacoder/AtomXCMS-2/releases" title="Next version">' . __('New version of AtomX') . '</a>'
+					? '<a href="updates.php" title="' . h(__('CMS updates')) . '">' . __('New version of AtomX') . '</a>'
 					: '';
 				
 				
@@ -341,6 +341,7 @@ $atmServerLabels = array(
 							<div class="atm-dropdown-sep"></div>
 							<a class="atm-dropdown-link" role="menuitem" href="settings.php?m=sys"><?php echo h(__('Common settings')); ?></a>
 							<a class="atm-dropdown-link" role="menuitem" href="audit_log.php"><?php echo h(__('Audit log')); ?></a>
+							<a class="atm-dropdown-link" role="menuitem" href="updates.php"><?php echo h(__('CMS updates')); ?></a>
 						<?php endif; ?>
 						<div class="atm-dropdown-sep"></div>
 						<button type="button" class="atm-theme-toggle" id="atm-theme-toggle" aria-pressed="false">

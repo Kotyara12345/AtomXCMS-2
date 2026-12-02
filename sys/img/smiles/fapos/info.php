@@ -120,8 +120,8 @@ $smilesList = array(
 		'from' => ':sarkastik:',
 		'to' => 'sarkastik.gif'
 	), array(
-		'from' => ':sorrri:',
-		'to' => 'sorrri.gif'
+		'from' => ':sorri:',
+		'to' => 'sorri.gif'
 	), array(
 		'from' => ':stranno:',
 		'to' => 'stranno.gif'
