@@ -1,9 +1,10 @@
 <?php
+require_once dirname(dirname(__DIR__)) . '/sys/inc/phone.lib.php';
+
 class ShopPhoneValidator
 {
     public static function valid($phone)
     {
-        $digits = preg_replace('/\D+/', '', (string)$phone);
-        return strlen($digits) >= 7 && strlen($digits) <= 15;
+        return AtmPhone::valid($phone);
     }
 }

@@ -332,16 +332,7 @@ class MaterialsList {
 			</div>
 			<div class="clear"></div>
 		</div>
-		<link rel="stylesheet" href="' . WWW_ROOT . '/sys/plugins/wysibb/public/wbbtheme.css" />
-		<link rel="stylesheet" href="' . WWW_ROOT . '/sys/js/emoji/emoji-picker.css" />
-		<script src="' . WWW_ROOT . '/sys/plugins/wysibb/public/jquery.wysibb.min.js"></script>
-		<script src="' . WWW_ROOT . '/sys/plugins/wysibb/public/fapos2.js?v=' . filemtime(ROOT . '/sys/plugins/wysibb/public/fapos2.js') . '"></script>
-		<script src="' . WWW_ROOT . '/sys/js/emoji/emoji-picker.js"></script>
-		<script>
-		$(document).ready(function() {
-			$("#editor").wysibb();
-		});
-		</script>';
+		' . $this->editorAssets();
 		
 		
 		return array($output, '');
@@ -541,16 +532,7 @@ class MaterialsList {
 			</div>
 			<div class="clear"></div>
 		</div>
-		<link rel="stylesheet" href="' . WWW_ROOT . '/sys/plugins/wysibb/public/wbbtheme.css" />
-		<link rel="stylesheet" href="' . WWW_ROOT . '/sys/js/emoji/emoji-picker.css" />
-		<script src="' . WWW_ROOT . '/sys/plugins/wysibb/public/jquery.wysibb.min.js"></script>
-		<script src="' . WWW_ROOT . '/sys/plugins/wysibb/public/fapos2.js?v=' . filemtime(ROOT . '/sys/plugins/wysibb/public/fapos2.js') . '"></script>
-		<script src="' . WWW_ROOT . '/sys/js/emoji/emoji-picker.js"></script>
-		<script>
-		$(document).ready(function() {
-			$("#editor").wysibb();
-		});
-		</script>';
+		' . $this->editorAssets();
 
 		return array($output, '');
 	}
@@ -559,6 +541,18 @@ class MaterialsList {
 	/**
 	 * Categories tree of the module as a <select> options list.
 	 */
+	/** Shared WysiBB resources for material add and edit forms. */
+	private function editorAssets()
+	{
+		$presetVersion = @filemtime(ROOT . '/sys/plugins/wysibb/public/fapos2.js');
+		return '<link rel="stylesheet" href="' . WWW_ROOT . '/sys/plugins/wysibb/public/wbbtheme.css" />'
+			. '<link rel="stylesheet" href="' . WWW_ROOT . '/sys/js/emoji/emoji-picker.css" />'
+			. '<script src="' . WWW_ROOT . '/sys/plugins/wysibb/public/jquery.wysibb.min.js"></script>'
+			. '<script src="' . WWW_ROOT . '/sys/plugins/wysibb/public/fapos2.js?v=' . (int)$presetVersion . '"></script>'
+			. '<script src="' . WWW_ROOT . '/sys/js/emoji/emoji-picker.js"></script>'
+			. '<script>$(function () { $("#editor").wysibb(); });</script>';
+	}
+
 	private function buildCategoryOptions($cats, $selected = array(), $parentId = 0, $level = 0)
 	{
 		$out = '';

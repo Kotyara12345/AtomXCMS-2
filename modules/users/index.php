@@ -19,6 +19,7 @@
 | без согласия автора, является не законным    |
 \---------------------------------------------*/
 
+require_once ROOT . '/sys/inc/phone.lib.php';
 
 
 
@@ -271,7 +272,7 @@ Class UsersModule extends Module {
 		$icq          = mb_substr($icq, 0, 12);
 		$jabber    	  = mb_substr($jabber, 0, 100);
 		$city	      = mb_substr($city, 0, 50);
-		$telephone    = self::normalizeTelephone($telephone);
+		$telephone    = AtmPhone::normalize($telephone);
 		$byear	      = intval(mb_substr($byear, 0, 4));
 		$bmonth	      = intval(mb_substr($bmonth, 0, 2));
 		$bday	      = intval(mb_substr($bday, 0, 2));
@@ -763,7 +764,7 @@ Class UsersModule extends Module {
 		$icq          = mb_substr($icq, 0, 12);
 		$jabber    	  = mb_substr($jabber, 0, 100);
 		$city	      = mb_substr($city, 0, 50);
-		$telephone    = self::normalizeTelephone($telephone);
+		$telephone    = AtmPhone::normalize($telephone);
 		$byear	      = intval(mb_substr($byear, 0, 4));
 		$bmonth	      = intval(mb_substr($bmonth, 0, 2));
 		$bday	      = intval(mb_substr($bday, 0, 2));
@@ -1106,7 +1107,7 @@ Class UsersModule extends Module {
 		$icq          = mb_substr($icq, 0, 12);
 		$jabber    	  = mb_substr($jabber, 0, 100);
 		$city	      = mb_substr($city, 0, 50);
-		$telephone    = self::normalizeTelephone($telephone);
+		$telephone    = AtmPhone::normalize($telephone);
 		$byear	      = intval(mb_substr($byear, 0, 4));
 		$bmonth	      = intval(mb_substr($bmonth, 0, 2));
 		$bday	      = intval(mb_substr($bday, 0, 2));
@@ -2773,18 +2774,6 @@ Class UsersModule extends Module {
 
 	
 	
-	/**
-	 * Store phone numbers in a compact international form while preserving a
-	 * leading plus sign, e.g. "+7 (999) 123-45-67" becomes "+79991234567".
-	 */
-	private static function normalizeTelephone($telephone)
-	{
-		$telephone = trim(mb_substr((string)$telephone, 0, 32));
-		if ($telephone === '') return '';
-		return (substr($telephone, 0, 1) === '+' ? '+' : '')
-			. preg_replace('/\D+/', '', $telephone);
-	}
-
 	protected function _getValidateRules()
 	{
         $Register = Register::getInstance();
