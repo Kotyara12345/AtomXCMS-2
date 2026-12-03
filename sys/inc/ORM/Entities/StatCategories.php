@@ -20,46 +20,16 @@
 \---------------------------------------------*/
 
 
+require_once __DIR__ . '/MaterialCategories.php';
 
 /**
  *
  */
 #[\AllowDynamicProperties]
-class StatCategoriesEntity extends FpsEntity
+class StatCategoriesEntity extends MaterialCategoriesEntity
 {
-	
-	protected $id;
-	protected $parent_id;
-	protected $path;
-	protected $announce;
-	protected $title;
-	protected $view_on_home;
-	protected $no_access;
-	
-	
-
-	public function save()
+	protected function tableName()
 	{
-		$params = array(
-			'parent_id' => intval($this->parent_id),
-			'path' => (string)$this->path,
-			'announce' => (string)$this->announce,
-			'title' => (string)$this->title,
-			'view_on_home' => (string)$this->view_on_home,
-			'no_access' => (string)$this->no_access,
-		);
-		
-		
-		if ($this->id) $params['id'] = intval($this->id);
-		$Register = Register::getInstance();
-		return $Register['DB']->save('stat_categories', $params);
-	}
-	
-	
-	
-	public function delete()
-	{ 
-		$Register = Register::getInstance();
-		$Register['DB']->delete('stat_categories', array('id' => $this->id));
+		return 'stat_categories';
 	}
 }

@@ -19,45 +19,15 @@
 | без согласия автора, является не законным    |
 \---------------------------------------------*/
 
+require_once __DIR__ . '/MaterialAttaches.php';
 
 
 /**
  *
  */
 #[\AllowDynamicProperties]
-class StatAttachesModel extends FpsModel
+class StatAttachesModel extends MaterialAttachesModel
 {
 	
     public $Table = 'stat_attaches';
-
-    protected $RelatedEntities = array(
-        'user' => array(
-            'model' => 'Users',
-            'type' => 'has_one',
-            'internalKey' => 'user_id',
-        ),
-    );
-	
-	
-	public function getByEntity($entity)
-	{
-		$params['entity_id'] = $entity->getId();
-		$data = $this->getCollection($params);
-		return $data;
-	}
-	
-	public function getUserOveralFilesSize($user_id)
-	{
-		$ovaral_size = $this->getDbDriver()->select($this->Table, DB_ALL, array(
-			'cond' => array(
-				'user_id' => $user_id, 
-			),
-			'fields' => array(
-				"SUM(size) as size",
-			),
-		));
-		return (!empty($ovaral_size[0]) && !empty($ovaral_size[0]['size'])) 
-			? $ovaral_size[0]['size']
-			: 0;
-	}
 }

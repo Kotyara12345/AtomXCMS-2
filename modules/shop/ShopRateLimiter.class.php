@@ -12,7 +12,10 @@ class ShopRateLimiter
 
     public static function ensureTable()
     {
-        if (self::$tableReady) return true;
+        if (self::$tableReady) {
+            return true;
+        }
+
         try {
             ShopHelper::db()->query("CREATE TABLE IF NOT EXISTS `" . ShopHelper::table('rate_limits') . "` (
                 `key_hash` CHAR(40) NOT NULL,
@@ -36,7 +39,10 @@ class ShopRateLimiter
 
     public static function allow($action, $limit, $seconds, $subject = '')
     {
-        if (!self::ensureTable()) return true;
+        if (!self::ensureTable()) {
+            return true;
+        }
+
         $hash = self::key($action, $subject);
         $limit = max(1, (int)$limit);
         $seconds = max(1, (int)$seconds);
@@ -51,7 +57,9 @@ class ShopRateLimiter
                     ON DUPLICATE KEY UPDATE `hits` = 1, `window_start` = NOW()");
                 return true;
             }
-            if ((int)$row['hits'] >= $limit) return false;
+            if ((int)$row['hits'] >= $limit) {
+                return false;
+            }
             ShopHelper::db()->query("UPDATE `" . ShopHelper::table('rate_limits') . "`
                 SET `hits` = `hits` + 1 WHERE `key_hash` = '" . ShopHelper::esc($hash) . "'");
             return true;

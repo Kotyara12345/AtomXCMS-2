@@ -373,13 +373,7 @@ class ShopHelper
      */
     public static function promoIdSet($value)
     {
-        $ids = array();
-        foreach (preg_split('/[,\s]+/', (string)$value) as $id) {
-            if ($id === '' || !ctype_digit($id)) continue;
-            $id = (int)$id;
-            if ($id > 0) $ids[$id] = $id;
-        }
-        return $ids;
+        return ShopPromoCode::idSet($value);
     }
 
     public static function promoNormalize($code)
@@ -551,14 +545,7 @@ class ShopHelper
 
     private static function cleanCart($cart)
     {
-        if (!is_array($cart)) return array();
-        $clean = array();
-        foreach ($cart as $variantId => $qty) {
-            $variantId = (int)$variantId;
-            $qty = (int)$qty;
-            if ($variantId > 0 && $qty > 0) $clean[$variantId] = $qty;
-        }
-        return $clean;
+        return ShopCartCalculator::normalize($cart);
     }
 
     public static function getCart()

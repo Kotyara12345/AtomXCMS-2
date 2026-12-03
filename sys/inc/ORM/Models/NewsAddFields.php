@@ -24,18 +24,11 @@
 /**
  *
  */
+require_once __DIR__ . '/MaterialAddFields.php';
 #[\AllowDynamicProperties]
-class NewsAddFieldsModel extends FpsModel
+class NewsAddFieldsModel extends MaterialAddFieldsModel
 {
 	
     public $Table = 'news_add_fields';
-
-	
-    protected $RelatedEntities = array(
-        'content' => array(
-            'model' => 'NewsAddContent',
-            'type' => 'has_many',
-            'foreignKey' => 'field_id',
-      	),
-    );
+    protected $contentModel = 'NewsAddContent';
 }

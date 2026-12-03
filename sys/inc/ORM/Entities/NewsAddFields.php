@@ -24,37 +24,9 @@
 /**
  *
  */
+require_once __DIR__ . '/MaterialAddFields.php';
 #[\AllowDynamicProperties]
-class NewsAddFieldsEntity extends FpsEntity
+class NewsAddFieldsEntity extends MaterialAddFieldsEntity
 {
 	
-	protected $id;
-	protected $type;
-	protected $name;
-	protected $label;
-	protected $size;
-	protected $params;
-	protected $content;
-
-
-
-    /**
-     * @param $content
-     */
-	public function setContent($content)
-    {
-        $this->content = $content;
-    }
-
-
-
-    /**
-     * @return array
-     */
-    public function getContent()
-   	{
-
-        $this->checkProperty('content');
-   		return $this->content;
-   	}
 }

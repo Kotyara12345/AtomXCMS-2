@@ -19,40 +19,17 @@
 | без согласия автора, является не законным    |
 \---------------------------------------------*/
 
+require_once __DIR__ . '/MaterialAddContent.php';
 
 
 /**
  *
  */
 #[\AllowDynamicProperties]
-class StatAddContentEntity extends FpsEntity
+class StatAddContentEntity extends MaterialAddContentEntity
 {
-	
-	protected $id;
-	protected $field_id;
-	protected $entity_id;
-	protected $content;
-
-	
-	
-	public function save()
+	protected function tableName()
 	{
-		$params = array(
-			'entity_id' => intval($this->entity_id),
-			'field_id' => intval($this->field_id),
-			'content' => $this->content,
-		);
-		if ($this->id) $params['id'] = $this->id;
-		$Register = Register::getInstance();
-		return $Register['DB']->save('stat_add_content', $params);
+		return 'stat_add_content';
 	}
-	
-	
-	
-	public function delete()
-	{
-		$Register = Register::getInstance();
-		$Register['DB']->delete('stat_add_content', array('id' => $this->id));
-	}
-
 }

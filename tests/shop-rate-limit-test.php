@@ -5,8 +5,7 @@ require_once dirname(__DIR__) . '/modules/shop/ShopRateLimiter.class.php';
 function shop_rate_limit_assert($condition, $message)
 {
     if (!$condition) {
-        fwrite(STDERR, "FAIL: " . $message . "\n");
-        exit(1);
+        throw new RuntimeException($message);
     }
 }
 
@@ -23,4 +22,10 @@ shop_rate_limit_assert(
     'The limiter key must use the stable fallback when client IP is absent.'
 );
 
-echo "OK\n";
+$_SERVER['REMOTE_ADDR'] = '::1';
+shop_rate_limit_assert(
+    ShopRateLimiter::key('place_order', 42) === sha1('place_order|::1|42'),
+    'The limiter key must normalize a numeric subject to a string.'
+);
+
+echo "Shop rate limiter checks passed (3 assertions).\n";

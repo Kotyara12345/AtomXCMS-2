@@ -219,14 +219,9 @@ class MaterialsList {
 		
 		
 		if (!empty($_POST)) {
-			$selectedCats = array();
-			if (!empty($_POST['extra_cats']) && is_array($_POST['extra_cats'])) {
-				foreach ($_POST['extra_cats'] as $catId) {
-					$catId = intval($catId);
-					if ($catId > 0) $selectedCats[$catId] = $catId;
-				}
-			}
-			$selectedCats = array_values($selectedCats);
+			$selectedCats = $this->selectedCategoryIds(
+				isset($_POST['extra_cats']) ? $_POST['extra_cats'] : array()
+			);
 			
 			$title = isset($_POST['title']) ? $_POST['title'] : $title;
 			$main = isset($_POST['main']) ? $_POST['main'] : $main;
@@ -260,9 +255,7 @@ class MaterialsList {
 					$this->saveBoundCategories($module, $id, array_values(array_diff($selectedCats, array($mainCatId))));
 				}
 				
-				$Cache = new Cache;
-				$Cache->clean(CACHE_MATCHING_ANY_TAG, array('module_' . $module));
-				$Register['DB']->cleanSqlCache();
+				$this->clearModuleCache($module, $Register);
 				
 				$_SESSION['message'] = __('Saved');
 				redirect('/admin/materials_list.php?m=' . $module);
@@ -369,13 +362,9 @@ class MaterialsList {
 		$singleCatId = 0;
 
 		if (!empty($_POST)) {
-			if (!empty($_POST['extra_cats']) && is_array($_POST['extra_cats'])) {
-				foreach ($_POST['extra_cats'] as $catId) {
-					$catId = intval($catId);
-					if ($catId > 0) $selectedCats[$catId] = $catId;
-				}
-			}
-			$selectedCats = array_values($selectedCats);
+			$selectedCats = $this->selectedCategoryIds(
+				isset($_POST['extra_cats']) ? $_POST['extra_cats'] : array()
+			);
 
 			$title = isset($_POST['title']) ? trim((string)$_POST['title']) : '';
 			$main = isset($_POST['main']) ? (string)$_POST['main'] : '';
@@ -466,9 +455,7 @@ class MaterialsList {
 							);
 						}
 
-						$Cache = new Cache;
-						$Cache->clean(CACHE_MATCHING_ANY_TAG, array('module_' . $module));
-						$Register['DB']->cleanSqlCache();
+						$this->clearModuleCache($module, $Register);
 						if (!empty($Register['Log']))
 							$Register['Log']->write('adding ' . $module, $module . ' id(' . $newId . ')');
 
@@ -555,20 +542,54 @@ class MaterialsList {
 
 	private function buildCategoryOptions($cats, $selected = array(), $parentId = 0, $level = 0)
 	{
+		$selected = array_fill_keys(array_map('intval', (array)$selected), true);
+		return $this->buildCategoryOptionsBranch($cats, $selected, $parentId, $level);
+	}
+
+	/**
+	 * Renders a category branch after selected ids have been normalized once.
+	 */
+	private function buildCategoryOptionsBranch($cats, $selected, $parentId, $level)
+	{
 		$out = '';
-		$selected = array_map('intval', (array)$selected);
 		foreach ($cats as $key => $cat) {
 			$catParent = $cat->getParent_id();
 			$matches = ($parentId === 0) ? empty($catParent) : ($catParent == $parentId);
 			if ($matches) {
 				$out .= '<option value="' . intval($cat->getId()) . '"'
-					. (in_array((int)$cat->getId(), $selected) ? ' selected="selected"' : '')
+					. (isset($selected[(int)$cat->getId()]) ? ' selected="selected"' : '')
 					. '>' . str_repeat('- ', $level) . h($cat->getTitle()) . '</option>' . "\n";
 				unset($cats[$key]);
-				$out .= $this->buildCategoryOptions($cats, $selected, $cat->getId(), $level + 1);
+				$out .= $this->buildCategoryOptionsBranch($cats, $selected, $cat->getId(), $level + 1);
 			}
 		}
 		return $out;
+	}
+
+	/**
+	 * Normalizes category ids posted by the multi-category material forms.
+	 */
+	private function selectedCategoryIds($categoryIds)
+	{
+		$selected = array();
+		foreach ((array)$categoryIds as $categoryId) {
+			$categoryId = (int)$categoryId;
+			if ($categoryId > 0) {
+				$selected[$categoryId] = $categoryId;
+			}
+		}
+
+		return array_values($selected);
+	}
+
+	/**
+	 * Invalidates the material list and database query cache after a change.
+	 */
+	private function clearModuleCache($module, $Register)
+	{
+		$Cache = new Cache;
+		$Cache->clean(CACHE_MATCHING_ANY_TAG, array('module_' . $module));
+		$Register['DB']->cleanSqlCache();
 	}
 	
 	
@@ -604,9 +625,8 @@ class MaterialsList {
 			'entity_id' => (int)$entityId,
 		));
 		
-		$categoryIds = array_unique(array_map('intval', (array)$categoryIds));
+		$categoryIds = $this->selectedCategoryIds($categoryIds);
 		foreach ($categoryIds as $categoryId) {
-			if ($categoryId < 1) continue;
 			$Register['DB']->save('categories_bind', array(
 				'module' => $module,
 				'entity_id' => (int)$entityId,
