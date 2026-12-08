@@ -653,15 +653,7 @@ Class StatModule extends Module {
         $form_fields = $this->Register['Validate']->getFormFields($this->Register['action']);
 
 
-		// Check additional fields if an exists.
-		// This must be doing after define $error variable.
-		if (is_object($this->AddFields)) {
-            try {
-                $_addFields = $this->AddFields->checkFields();
-            } catch (Exception $e) {
-                $errors[] = $this->AddFields->getErrors();
-            }
-        }
+		$_addFields = $this->validateAdditionalFields($errors);
 
 
 		// Если пользователь хочет посмотреть на сообщение перед отправкой
@@ -699,8 +691,7 @@ Class StatModule extends Module {
 
 		// Errors
 		if (!empty($errors)) {
-			$_SESSION['FpsForm'] = array_merge($form_fields, $_POST);
-			$_SESSION['FpsForm']['errors'] = $errors;
+			$this->storeFormErrors($errors, array_merge($form_fields, $_POST));
 			redirect('/' . $this->module . '/add_form/');
 		}
 			
@@ -777,9 +768,7 @@ Class StatModule extends Module {
 		if (!empty($extra_cats)) $this->_saveBoundCategoryIds($last_id, $extra_cats);
 		
 
-		if (is_object($this->AddFields)) {
-			$this->AddFields->save($last_id, $_addFields);
-		}
+		$this->saveAdditionalFields($last_id, $_addFields);
 		
 		downloadAttaches($this->module, $last_id);
 		
@@ -970,15 +959,7 @@ Class StatModule extends Module {
         $errors = $this->Register['Validate']->check($this->Register['action']);
 
 
-		// Check additional fields if an exists.
-		// This must be doing after define $error variable.
-		if (is_object($this->AddFields)) {
-            try {
-                $_addFields = $this->AddFields->checkFields();
-            } catch (Exception $e) {
-                $errors[] = $this->AddFields->getErrors();
-            }
-		}
+		$_addFields = $this->validateAdditionalFields($errors);
 
 		
 		
@@ -1036,10 +1017,10 @@ Class StatModule extends Module {
 
 		// Errors
 		if (!empty($errors)) {
-			$_SESSION['FpsForm'] = array_merge(array('title' => null, 'main_text' => null, 'in_cat' => $in_cat, 
+			$form = array_merge(array('title' => null, 'main_text' => null, 'in_cat' => $in_cat,
 				'description' => null, 'tags' => null, 'sourse' => null, 'sourse_email' => null, 
 				'sourse_site' => null, 'commented' => null, 'available' => null), $_POST);
-			$_SESSION['FpsForm']['errors'] = $errors;
+			$this->storeFormErrors($errors, $form);
 			redirect('/' . $this->module . '/edit_form/' . $id);
 		}
 		
@@ -1082,9 +1063,7 @@ Class StatModule extends Module {
 		
 		// additional categories of the material
 		$this->_saveBoundCategoryIds($id, $extra_cats);
-		if (is_object($this->AddFields)) {
-			$this->AddFields->save($id, $_addFields);
-		}
+		$this->saveAdditionalFields($id, $_addFields);
 
 		// Notify subscribers when a previously hidden/pending material is published.
 		if (!$wasPublished && $available == 1 && $target->getPremoder() === 'confirmed') {
@@ -1253,18 +1232,7 @@ Class StatModule extends Module {
 	*/
 	public function on_home($id)
     {
-		//turn access
-		$this->ACL->turn(array($this->module, 'on_home'));
-		$id = (int)$id;
-		if ($id < 1) redirect('/' . $this->module . '/');
-
-		
-		$entity = $this->Model->getById($id);
-		if (!$entity) redirect('/' . $this->module . '/');
-		
-		$entity->setView_on_home('1');
-		$entity->save();
-		return $this->showInfoMessage(__('Operation is successful'), '/' . $this->module . '/');
+		return $this->setHomeVisibility($id, true);
 	}
 
 
@@ -1276,16 +1244,20 @@ Class StatModule extends Module {
 	*/
 	public function off_home($id)
     {
+		return $this->setHomeVisibility($id, false);
+	}
+
+	private function setHomeVisibility($id, $visible)
+	{
 		//turn access
 		$this->ACL->turn(array($this->module, 'on_home'));
 		$id = (int)$id;
 		if ($id < 1) redirect('/' . $this->module . '/');
 
-		
 		$entity = $this->Model->getById($id);
 		if (!$entity) redirect('/' . $this->module . '/');
-		
-		$entity->setView_on_home('0');
+
+		$entity->setView_on_home($visible ? '1' : '0');
 		$entity->save();
 		return $this->showInfoMessage(__('Operation is successful'), '/' . $this->module . '/');
 	}
@@ -1356,6 +1328,31 @@ Class StatModule extends Module {
 	*
 	* create and return admin bar
 	*/
+	private function validateAdditionalFields(&$errors)
+	{
+		if (!is_object($this->AddFields)) return array();
+
+		try {
+			return $this->AddFields->checkFields();
+		} catch (Exception $e) {
+			$errors[] = $this->AddFields->getErrors();
+			return array();
+		}
+	}
+
+	private function saveAdditionalFields($id, $fields)
+	{
+		if (is_object($this->AddFields)) {
+			$this->AddFields->save($id, $fields);
+		}
+	}
+
+	private function storeFormErrors($errors, $values)
+	{
+		$_SESSION['FpsForm'] = $values;
+		$_SESSION['FpsForm']['errors'] = $errors;
+	}
+
 	protected function _getAdminBar($record)
     {
 		$moder_panel = '';

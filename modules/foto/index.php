@@ -583,10 +583,7 @@ Class FotoModule extends Module {
 		
 		// errors
 		if (!empty($errors)) {
-			$data = array('title' => null, 'description' => $description, 'in_cat' => $in_cat);
-			$data = array_merge($data, $_POST);
-			$data['errors'] = $errors;
-			$_SESSION['FpsForm'] = $data;
+			$this->storeFormErrors(array('title' => null, 'description' => $description, 'in_cat' => $in_cat), $errors);
 			redirect('/foto/add_form/');
 		}
 
@@ -626,10 +623,7 @@ Class FotoModule extends Module {
         } catch (Exception $e) {
             $entity->delete();
 
-            $data = array('title' => null, 'description' => null, 'in_cat' => $in_cat);
-            $data = array_merge($data, $_POST);
-            $data['errors'] = array(__('Some error occurred'));
-            $_SESSION['FpsForm'] = $data;
+            $this->storeFormErrors(array('title' => null, 'description' => null, 'in_cat' => $in_cat), array(__('Some error occurred')));
             redirect('/foto/add_form/');
         }
 		
@@ -704,7 +698,7 @@ Class FotoModule extends Module {
 		$className = $this->Register['ModManager']->getModelNameFromModule($this->module . 'Categories');
 		$catModel = new $className;
 		$cats = $catModel->getCollection();
-		$selectedCatId = (!empty($in_cat)) ? $in_cat : $entity->getCategory_id();
+		$selectedCatId = (!empty($data['in_cat'])) ? $data['in_cat'] : $entity->getCategory_id();
 		$cats_change = $this->_buildSelector($cats, $selectedCatId);
 		
 		
@@ -761,7 +755,7 @@ Class FotoModule extends Module {
 		$title       = trim(mb_substr($_POST['title'], 0, 128));
 		$description = trim($_POST['main_text']);
 		$in_cat		 = intval($_POST['cats_selector']);
-		if (empty($in_cat)) $in_cat = $foto['category_id'];
+		if (empty($in_cat)) $in_cat = $entity->getCategory_id();
 			
 		
 		$className = $this->Register['ModManager']->getModelNameFromModule($this->module . 'Categories');
@@ -772,10 +766,7 @@ Class FotoModule extends Module {
 		
 		// errors
 		if (!empty( $errors )) {
-			$data = array('title' => $title, 'description' => $description, 'in_cat' => $in_cat);
-			$data = array_merge($data, $_POST); 
-			$data['errors'] = $errors;
-			$_SESSION['FpsForm'] = $data;
+			$this->storeFormErrors(array('title' => $title, 'description' => $description, 'in_cat' => $in_cat), $errors);
 			redirect('/foto/edit_form/' . $id );
 		}
 		
@@ -788,28 +779,22 @@ Class FotoModule extends Module {
 		
 		
 		if ($_FILES['foto']['tmp_name']) {
+			$oldFilename = $entity->getFilename();
+			$newFilename = null;
 			try {
-				$lost = $this->attached_files_path;
-				if ($entity->getFilename() && file_exists($this->attached_files_path . 'full/' . $entity->getFilename())) {
-					atm_webp_delete($lost . 'full/' . $entity->getFilename());
-					atm_webp_delete($lost . 'preview/' . $entity->getFilename());
-					_unlink($lost . 'full/' . $entity->getFilename());
-					_unlink($lost . 'preview/' . $entity->getFilename());
-				}
-				
-				
-				$filename = $this->__saveFile($_FILES['foto'], $id);
-				if (!$filename)
+				$newFilename = $this->__saveFile($_FILES['foto'], $id);
+				if (!$newFilename)
 					throw new Exception('ERROR: FILE_UPL');
 
 
-				$entity->setFilename($filename)->save();
+				$entity->setFilename($newFilename)->save();
+				$this->deletePhotoFiles($oldFilename);
 
 			} catch (Exception $e) {
-				$data = array('title' => null, 'description' => null, 'in_cat' => $in_cat);
-				$data = array_merge($data, $_POST);
-				$data['errors'] = array(__('Some error occurred'));
-				$_SESSION['FpsForm'] = $data;
+				if ($newFilename) {
+					$this->deletePhotoFiles($newFilename);
+				}
+				$this->storeFormErrors(array('title' => null, 'description' => null, 'in_cat' => $in_cat), array(__('Some error occurred')));
 				redirect('/foto/edit_form/');
 			}
 		}
@@ -845,13 +830,7 @@ Class FotoModule extends Module {
 		}
 		
 		
-		$lost = $this->attached_files_path;
-		if ($entity->getFilename() && file_exists($this->attached_files_path . 'full/' . $entity->getFilename())) {
-			atm_webp_delete($lost . 'full/' . $entity->getFilename());
-			atm_webp_delete($lost . 'preview/' . $entity->getFilename());
-			_unlink($lost . 'full/' . $entity->getFilename());
-			_unlink($lost . 'preview/' . $entity->getFilename());
-		}
+		$this->deletePhotoFiles($entity->getFilename());
 		
 		$entity->delete();
 
@@ -885,6 +864,29 @@ Class FotoModule extends Module {
 	*
 	* create and return admin bar
 	*/
+	private function storeFormErrors($defaults, $errors)
+	{
+		$data = array_merge($defaults, $_POST);
+		$data['errors'] = $errors;
+		$_SESSION['FpsForm'] = $data;
+	}
+
+	/**
+	 * Remove image originals, previews and generated WebP files.
+	 */
+	private function deletePhotoFiles($filename)
+	{
+		if (!$filename || !file_exists($this->attached_files_path . 'full/' . $filename)) {
+			return;
+		}
+
+		foreach (array('full', 'preview') as $size) {
+			$path = $this->attached_files_path . $size . '/' . $filename;
+			atm_webp_delete($path);
+			_unlink($path);
+		}
+	}
+
 	protected function _getAdminBar($record) {
 		$moder_panel = '';
         $uid = $record->getAuthor_id();

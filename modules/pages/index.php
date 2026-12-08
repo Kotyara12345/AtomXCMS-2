@@ -159,12 +159,11 @@ Class PagesModule extends Module {
 
                     // Merge records with additional fields
                     if (is_object($this->AddFields)) {
-                        if (!empty($mod_mats['news']) && count($mod_mats['news']) > 0)
-                            $mod_mats['news'] = $this->AddFields->mergeRecords($mod_mats['news'], false, 'news');
-                        if (!empty($mod_mats['stat']) && count($mod_mats['stat']) > 0)
-                            $mod_mats['stat'] = $this->AddFields->mergeRecords($mod_mats['stat'], false, 'stat');
-                        if (!empty($mod_mats['loads']) && count($mod_mats['loads']) > 0)
-                            $mod_mats['loads'] = $this->AddFields->mergeRecords($mod_mats['loads'], false, 'loads');
+                        foreach (array('news', 'stat', 'loads') as $module) {
+                            if (!empty($mod_mats[$module])) {
+                                $mod_mats[$module] = $this->AddFields->mergeRecords($mod_mats[$module], false, $module);
+                            }
+                        }
                     }
 
 

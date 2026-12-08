@@ -14,7 +14,7 @@ function checkUpdate() {
 	 * The old update endpoint (home.atomx.net) no longer resolves, so the
 	 * installer showed "Не удалось узнать" on every fresh install.
 	 */
-	echo '<a target="_blank" href="https://github.com/Drunyacoder/AtomXCMS-2/releases">AtomX CMS — releases on GitHub</a>';
+	echo '<a target="_blank" href="https://github.com/Kotyara12345/AtomXCMS-2/releases">AtomX CMS — releases on GitHub</a>';
 }
 
 function checkRequest() {

@@ -755,11 +755,8 @@ class ShopModule extends Module
     public function apply_promo()
     {
         $this->ACL->turn(array('shop', 'view_catalog'));
-        if (empty($_SERVER['REQUEST_METHOD']) || strtoupper($_SERVER['REQUEST_METHOD']) !== 'POST') {
-            redirect('/shop/cart/');
-        }
-        $target = (isset($_POST['return']) && $_POST['return'] === 'checkout')
-            ? '/shop/checkout/' : '/shop/cart/';
+        $this->requirePostRequest('/shop/cart/');
+        $target = $this->promoReturnTarget();
         if (!ShopHelper::csrfCheck(isset($_POST['csrf_token']) ? $_POST['csrf_token'] : '')) {
             ShopHelper::flash('error', 'Сессия истекла. Попробуйте ещё раз.');
             redirect($target);
@@ -795,11 +792,8 @@ class ShopModule extends Module
     public function remove_promo()
     {
         $this->ACL->turn(array('shop', 'view_catalog'));
-        if (empty($_SERVER['REQUEST_METHOD']) || strtoupper($_SERVER['REQUEST_METHOD']) !== 'POST') {
-            redirect('/shop/cart/');
-        }
-        $target = (isset($_POST['return']) && $_POST['return'] === 'checkout')
-            ? '/shop/checkout/' : '/shop/cart/';
+        $this->requirePostRequest('/shop/cart/');
+        $target = $this->promoReturnTarget();
         if (!ShopHelper::csrfCheck(isset($_POST['csrf_token']) ? $_POST['csrf_token'] : '')) {
             ShopHelper::flash('error', 'Сессия истекла. Попробуйте ещё раз.');
             redirect($target);
@@ -812,9 +806,7 @@ class ShopModule extends Module
     public function add_to_cart()
     {
         $this->ACL->turn(array('shop', 'view_catalog'));
-        if (empty($_SERVER['REQUEST_METHOD']) || strtoupper($_SERVER['REQUEST_METHOD']) !== 'POST') {
-            redirect('/shop/cart/');
-        }
+        $this->requirePostRequest('/shop/cart/');
 
         if (!ShopHelper::csrfCheck(isset($_POST['csrf_token']) ? $_POST['csrf_token'] : '')) {
             ShopHelper::flash('error', 'Сессия истекла. Попробуйте ещё раз.');
@@ -831,9 +823,7 @@ class ShopModule extends Module
     public function one_click()
     {
         $this->ACL->turn(array('shop', 'view_catalog'));
-        if (empty($_SERVER['REQUEST_METHOD']) || strtoupper($_SERVER['REQUEST_METHOD']) !== 'POST') {
-            redirect('/shop/');
-        }
+        $this->requirePostRequest('/shop/');
         if (!ShopHelper::csrfCheck(isset($_POST['csrf_token']) ? $_POST['csrf_token'] : '')) {
             ShopHelper::flash('error', 'Сессия истекла. Попробуйте ещё раз.');
             $this->redirectBack('/shop/');
@@ -873,9 +863,7 @@ class ShopModule extends Module
     public function update_cart()
     {
         $this->ACL->turn(array('shop', 'view_catalog'));
-        if (empty($_SERVER['REQUEST_METHOD']) || strtoupper($_SERVER['REQUEST_METHOD']) !== 'POST') {
-            redirect('/shop/cart/');
-        }
+        $this->requirePostRequest('/shop/cart/');
         if (!ShopHelper::csrfCheck(isset($_POST['csrf_token']) ? $_POST['csrf_token'] : '')) {
             ShopHelper::flash('error', 'Сессия истекла. Попробуйте ещё раз.');
             redirect('/shop/cart/');
@@ -888,9 +876,7 @@ class ShopModule extends Module
     public function remove_from_cart()
     {
         $this->ACL->turn(array('shop', 'view_catalog'));
-        if (empty($_SERVER['REQUEST_METHOD']) || strtoupper($_SERVER['REQUEST_METHOD']) !== 'POST') {
-            redirect('/shop/cart/');
-        }
+        $this->requirePostRequest('/shop/cart/');
         if (!ShopHelper::csrfCheck(isset($_POST['csrf_token']) ? $_POST['csrf_token'] : '')) {
             ShopHelper::flash('error', 'Сессия истекла. Попробуйте ещё раз.');
             redirect('/shop/cart/');
@@ -1754,6 +1740,19 @@ class ShopModule extends Module
             $return = $fallback;
         }
         redirect($return);
+    }
+
+    private function requirePostRequest($fallback)
+    {
+        if (empty($_SERVER['REQUEST_METHOD']) || strtoupper($_SERVER['REQUEST_METHOD']) !== 'POST') {
+            redirect($fallback);
+        }
+    }
+
+    private function promoReturnTarget()
+    {
+        return (isset($_POST['return']) && $_POST['return'] === 'checkout')
+            ? '/shop/checkout/' : '/shop/cart/';
     }
 
     private function canViewOrder($order, $token = '')

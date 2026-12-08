@@ -1356,7 +1356,7 @@ Class ForumModule extends Module {
 	public function edit_forum_form($id_forum = null) {
 		//check access
 		$this->ACL->turn(array('forum', 'edit_forums'));
-		if (!isset($_SESSION['user'])) redirect('/forum/');
+		$this->requireForumUser();
 
 		$id_forum = intval($id_forum);
 		if (empty($id_forum) || $id_forum < 1) redirect('/forum/');
@@ -1410,7 +1410,7 @@ Class ForumModule extends Module {
 	public function update_forum($id_forum = null) {
 		//check access
 		$this->ACL->turn(array('forum', 'edit_forums'));
-		if (!isset($_SESSION['user']))  redirect('/forum/');
+		$this->requireForumUser();
 
 		$id_forum = intval($id_forum);
 		if (empty($id_forum) || $id_forum < 1) redirect('/forum/');
@@ -1433,10 +1433,7 @@ Class ForumModule extends Module {
 
 		// if an errors
 		if (!empty($errors)) {
-			$_SESSION['FpsForm'] = array();
-			$_SESSION['FpsForm']['errors'] = $errors;
-			$_SESSION['FpsForm']['title'] = $title;
-			$_SESSION['FpsForm']['description'] = $description;
+			$this->storeForumFormErrors($errors, compact('title', 'description'));
 			
 			redirect('/forum/edit_forum_form/' . $id_forum);
 		}
@@ -1462,55 +1459,7 @@ Class ForumModule extends Module {
 	* @return           info message
 	*/
 	public function forum_up($id_forum = null) {
-		//check access
-		$this->ACL->turn(array('forum', 'replace_forums'));
-		if (!isset($_SESSION['user']))  redirect('/forum/');
-		$id_forum = intval($id_forum);
-		if (empty($id_forum) || $id_forum < 1) redirect('/forum/');
-		
-
-		
-		// upper forum
-		$id_forum_up = intval($id_forum);
-		$forum = $this->Model->getById($id_forum_up);
-		if (!$forum) return $this->showInfoMessage(__('Can not find forum'), '/forum/');
-		// upper position
-		$order_up = $forum->getPos();
-		
-		
-		
-		$dforum = $this->Model->getFirst(array(
-			'pos < ' . $order_up, 
-			'in_cat' => $forum->getIn_cat()
-		), array(
-			'order' => 'pos DESC',
-		));
-		if (!$dforum) return $this->showInfoMessage(__('Forum is above all'), '/forum/' );
-		
-		
-	
-		// Порядок следования и ID форума, который находится выше и будет "опущен" вниз
-		// ( поменявшись местами с форумом, который "поднимается" вверх )
-		$id_forum_down = $dforum->getId();
-		$order_down    = $dforum->getPos();
-		
-		// replace forums
-		$dforum->setPos($order_up);
-		$res1 = $dforum->save();
-		
-		$forum->setPos($order_down);
-		$res2 = $forum->save();
-
-		
-		//clean cache
-		$this->Cache->clean(CACHE_MATCHING_TAG, array('forum_id_' . $id_forum));
-		$this->DB->cleanSqlCache();
-		
-		if ($this->Log) $this->Log->write('uping forum', 'forum id(' . $id_forum . ')');
-		if ($res1 && $res2)
-			return $this->showInfoMessage(__('Operation is successful'), '/forum/' );
-		else
-			return $this->showInfoMessage(__('Some error occurred'), '/forum/' );
+		return $this->moveForum($id_forum, true);
 	}
 
 
@@ -1522,53 +1471,82 @@ Class ForumModule extends Module {
 	* @return           info message
 	*/
 	public function forum_down($id_forum = null) {
+		return $this->moveForum($id_forum, false);
+	}
+
+	private function moveForum($id_forum, $up)
+	{
 		//check access
 		$this->ACL->turn(array('forum', 'replace_forums'));
-		if (!isset($_SESSION['user']))  redirect('/forum/');
+		$this->requireForumUser();
 		$id_forum = intval($id_forum);
-		if (!isset($id_forum)) redirect('/forum/');
-	
-	
-		
-		// downing forum
-		$id_forum_down = $id_forum;
-		$forum = $this->Model->getById($id_forum_down);
+		if ($id_forum < 1) redirect('/forum/');
+
+		$forum = $this->Model->getById($id_forum);
 		if (!$forum) return $this->showInfoMessage(__('Can not find forum'), '/forum/');
-		// upper position
-		$order_down = $forum->getPos();
-		
-		
+		$currentPosition = $forum->getPos();
+		$comparison = $up ? '<' : '>';
+		$order = $up ? 'pos DESC' : 'pos';
 		$dforum = $this->Model->getFirst(array(
-			'pos > ' . $order_down, 
+			'pos ' . $comparison . ' ' . $currentPosition,
 			'in_cat' => $forum->getIn_cat()
 		), array(
-			'order' => 'pos',
+			'order' => $order,
 		));
-		if (!$dforum) return $this->showInfoMessage(__('Forum is below all'), '/forum/' );
-		
-	
-		// Порядок следования и ID форума, который находится ниже и будет "поднят" вверх
-		// ( поменявшись местами с форумом, который "опускается" вниз )
-		$id_forum_up = $dforum->getId();
-		$order_up    = $dforum->getPos();
-		
-		// replace forums
-		$dforum->setPos($order_down);
-		$res1 = $dforum->save();
-		
-		$forum->setPos($order_up);
-		$res2 = $forum->save();
+		if (!$dforum) {
+			$message = $up ? __('Forum is above all') : __('Forum is below all');
+			return $this->showInfoMessage($message, '/forum/' );
+		}
 
-		
-		//clean cache
+		$neighborPosition = $dforum->getPos();
+		$dforum->setPos($currentPosition);
+		$res1 = $dforum->save();
+		$forum->setPos($neighborPosition);
+		$res2 = $forum->save();
 		$this->Cache->clean(CACHE_MATCHING_TAG, array('forum_id_' . $id_forum));
 		$this->DB->cleanSqlCache();
-		
-		if ($this->Log) $this->Log->write('down forum', 'forum id(' . $id_forum . ')');
+		$action = $up ? 'uping' : 'down';
+		if ($this->Log) $this->Log->write($action . ' forum', 'forum id(' . $id_forum . ')');
 		if ($res1 && $res2)
 			return $this->showInfoMessage(__('Operation is successful'), '/forum/' );
-		else
-			return $this->showInfoMessage(__('Some error occurred'), '/forum/' );
+
+		return $this->showInfoMessage(__('Some error occurred'), '/forum/' );
+	}
+
+	private function requireForumUser()
+	{
+		if (!isset($_SESSION['user'])) redirect('/forum/');
+	}
+
+	private function storeForumFormErrors($errors, $values)
+	{
+		$_SESSION['FpsForm'] = array_merge(array('errors' => $errors), $values);
+	}
+
+	private function normalizeThemeFields()
+	{
+		return array(
+			'theme' => trim(mb_substr((string)($_POST['theme'] ?? ''), 0, 55)),
+			'description' => trim(mb_substr((string)($_POST['description'] ?? ''), 0, 128)),
+			'first_top' => isset($_POST['first_top']) ? '1' : '0',
+		);
+	}
+
+	private function collectThemeGroups($groups, $excludeAdministrators = false)
+	{
+		if ($excludeAdministrators) unset($groups[4]);
+
+		$selected = array();
+		foreach ($groups as $groupId => $group) {
+			if (isset($_POST['gr_access_' . $groupId])) $selected[] = $groupId;
+		}
+
+		return $selected;
+	}
+
+	private function normalizePostText()
+	{
+		return trim((string)($_POST['main_text'] ?? ''));
 	}
 
 
@@ -1715,22 +1693,14 @@ Class ForumModule extends Module {
 		$errors = $this->Register['Validate']->check($this->Register['action']);
 		
 		
-		// cut lenght
-		$theme   = mb_substr($_POST['theme'], 0, 55);
-		$message = $_POST['main_text'];
-		$theme   = trim($theme);
-		$description = trim(mb_substr($_POST['description'], 0, 128)); 
-		$message = trim($message);
-		$first_top = isset($_POST['first_top']) ? '1' : '0';
+		$themeFields = $this->normalizeThemeFields();
+		$theme = $themeFields['theme'];
+		$description = $themeFields['description'];
+		$first_top = $themeFields['first_top'];
+		$message = $this->normalizePostText();
 		
-		// Dont use admins in there 
-		$gr_access = array();
 		$groups = $this->Register['ACL']->getGroups();
-		unset($groups[4]);
-		foreach ($groups as $grid => $grval) {
-			if (isset($_POST['gr_access_' . $grid]))
-				$gr_access[] = $grid;
-		}
+		$gr_access = $this->collectThemeGroups($groups, true);
 		
 		
 		// preview
@@ -1746,13 +1716,9 @@ Class ForumModule extends Module {
 	
 		// errors
 		if (!empty($errors)) {
-			$_SESSION['FpsForm'] = array();
-			$_SESSION['FpsForm']['errors'] = $errors;
-			$_SESSION['FpsForm']['theme'] = $theme;
-			$_SESSION['FpsForm']['description'] = $description;
-			$_SESSION['FpsForm']['message'] = $message;
-			$_SESSION['FpsForm']['gr_access'] = $gr_access;
-			$_SESSION['FpsForm']['first_top'] = $first_top;
+			$this->storeForumFormErrors($errors, compact(
+				'theme', 'description', 'message', 'gr_access', 'first_top'
+			));
 			redirect('/forum/add_theme_form/' . $id_forum );
 		}
 		
@@ -2010,29 +1976,25 @@ Class ForumModule extends Module {
 		$errors = $this->Register['Validate']->check($this->Register['action']);
 		
 		
-		// Обрезаем переменные до длины, указанной в параметре maxlength тега input
 		$from_forum = $theme->getId_forum();
-		$name = mb_substr($_POST['theme'], 0, 55);
-		$name = trim($name);
-		$description = trim(mb_substr($_POST['description'], 0, 128));
-		$first_top = isset($_POST['first_top']) ? '1' : '0';		
+		$themeFields = $this->normalizeThemeFields();
+		$name = $themeFields['theme'];
+		$description = $themeFields['description'];
+		$first_top = $themeFields['first_top'];
 		
 		
-		$gr_access = array();
 		$groups = $this->ACL->getGroups();
-		foreach ($groups as $grid => $grval) {
-			if (isset($_POST['gr_access_' . $grid])) $gr_access[] = $grid;
-		}
+		$gr_access = $this->collectThemeGroups($groups);
 		
 		
 		// errors
 		if (!empty($errors)) {
-			$_SESSION['FpsForm'] = array();
-			$_SESSION['FpsForm']['errors'] = $errors;
-			$_SESSION['FpsForm']['theme'] = $name;
-			$_SESSION['FpsForm']['description'] = $description;
-			$_SESSION['FpsForm']['gr_access'] = $gr_access;
-			$_SESSION['FpsForm']['first_top'] = $first_top;
+			$this->storeForumFormErrors($errors, array(
+				'theme' => $name,
+				'description' => $description,
+				'gr_access' => $gr_access,
+				'first_top' => $first_top,
+			));
 			redirect('/forum/edit_theme_form/' . $id_theme);
 		}
 		
@@ -2205,38 +2167,7 @@ Class ForumModule extends Module {
 	 * Close Theme
 	 */
 	public function lock_theme($id_theme = null) {
-		$id_theme = (int)$id_theme;
-		if ($id_theme < 1) redirect('/forum/');
-		
-		
-		$postsModel = $this->Register['ModManager']->getModelInstance('Posts');
-		$themesModel = $this->Register['ModManager']->getModelInstance('Themes');
-		$theme = $themesModel->getById($id_theme);
-		if (!$theme) return $this->showInfoMessage(__('Topic not found'), '/forum/' );
-		
-		
-		$this->ACL->turn(array('forum', 'close_themes', $theme->getId_forum()));
-		
-		
-		// Сначала заблокируем сообщения (посты) темы
-		$posts = $postsModel->getCollection(array('id_theme' => $id_theme));
-		if ($posts) {
-			foreach ($posts as $post) {
-				$post->setLocked('1');
-				$post->save();
-			}
-		}
-
-		// Теперь заблокируем тему
-		$theme->setLocked('1');
-		$theme->save();
-
-		
-		//clean cache
-		$this->Cache->clean(CACHE_MATCHING_ANY_TAG, array('theme_id_' . $id_theme));
-		$this->DB->cleanSqlCache();
-		if ($this->Log) $this->Log->write('lock theme', 'theme id(' . $id_theme . ')');
-		return $this->showInfoMessage(__('Theme is locked'), '/forum/view_forum/' . $theme->getId_forum() );
+		return $this->setThemeLockStatus($id_theme, true);
 	}
 
 
@@ -2245,37 +2176,37 @@ Class ForumModule extends Module {
 	 * Unlocking Theme
 	 */
 	public function unlock_theme($id_theme = null) {
+		return $this->setThemeLockStatus($id_theme, false);
+	}
+
+	private function setThemeLockStatus($id_theme, $locked)
+	{
 		$id_theme = (int)$id_theme;
 		if ($id_theme < 1) redirect('/forum/');
 
-		
 		$postsModel = $this->Register['ModManager']->getModelInstance('Posts');
 		$themesModel = $this->Register['ModManager']->getModelInstance('Themes');
 		$theme = $themesModel->getById($id_theme);
 		if (!$theme) return $this->showInfoMessage(__('Topic not found'), '/forum/' );
-		
-		
 		$this->ACL->turn(array('forum', 'close_themes', $theme->getId_forum()));
-		
-		// Сначала заблокируем сообщения (посты) темы
+
+		$value = $locked ? '1' : '0';
 		$posts = $postsModel->getCollection(array('id_theme' => $id_theme));
 		if ($posts) {
 			foreach ($posts as $post) {
-				$post->setLocked('0');
+				$post->setLocked($value);
 				$post->save();
 			}
 		}
 
-		// Теперь заблокируем тему
-		$theme->setLocked('0');
+		$theme->setLocked($value);
 		$theme->save();
-
-		
-		//clean cache
 		$this->Cache->clean(CACHE_MATCHING_ANY_TAG, array('theme_id_' . $id_theme));
 		$this->DB->cleanSqlCache();
-		if ($this->Log) $this->Log->write('unlock theme', 'theme id(' . $id_theme . ')');
-		return $this->showInfoMessage(__('Theme is open'), '/forum/view_forum/' . $theme->getId_forum() );
+		$action = $locked ? 'lock' : 'unlock';
+		if ($this->Log) $this->Log->write($action . ' theme', 'theme id(' . $id_theme . ')');
+		$message = $locked ? __('Theme is locked') : __('Theme is open');
+		return $this->showInfoMessage($message, '/forum/view_forum/' . $theme->getId_forum() );
 	}
 
 
@@ -2369,7 +2300,7 @@ Class ForumModule extends Module {
 		
 
 		// Обрезаем сообщение (пост) до длины $set['forum']['max_post_lenght']
-		$message = trim($_POST['main_text']);
+		$message = $this->normalizePostText();
 		// Если пользователь хочет посмотреть на сообщение перед отправкой
 		if (isset($_POST['viewMessage'])) {
 			$_SESSION['viewMessage'] = $message;
@@ -2386,9 +2317,7 @@ Class ForumModule extends Module {
 		
 		// errors
 		if (!empty($errors)) {
-			$_SESSION['FpsForm'] = array();
-			$_SESSION['FpsForm']['errors'] = $errors;
-			$_SESSION['FpsForm']['message'] = $message;
+			$this->storeForumFormErrors($errors, compact('message'));
 			redirect('/forum/view_theme/' . $id_theme . '#bottom');
 		}		
 
@@ -2699,7 +2628,7 @@ Class ForumModule extends Module {
 
 
 		// Обрезаем сообщение до длины $set['forum']['max_post_lenght']
-		$message = trim($_POST['main_text']);
+		$message = $this->normalizePostText();
         $user_id = (!empty($_SESSION['user'])) ? $_SESSION['user']['id'] : 0;
 
 		// Preview
@@ -2711,9 +2640,7 @@ Class ForumModule extends Module {
 		
 		/* if an error */
 		if (!empty($errors)) {
-			$_SESSION['FpsForm'] = array();
-			$_SESSION['FpsForm']['errors'] = $errors;
-			$_SESSION['FpsForm']['message'] = $message;
+			$this->storeForumFormErrors($errors, compact('message'));
 			redirect('/forum/edit_post_form/' . $id);
 		}
 
@@ -3158,44 +3085,32 @@ Class ForumModule extends Module {
 	
 	
 	public function important($id = null) {
-		//turn access
-		$this->ACL->turn(array('forum', 'important_themes'));
-		$id = (int)$id;
-		if ($id < 1) redirect('/forum/');
-		
-		
-		$themesModel = $this->Register['ModManager']->getModelInstance('Themes');
-		$theme = $themesModel->getById($id);
-		if (!$theme) return $this->showInfoMessage(__('Some error occurred'), '/forum/');
-		
-		$theme->setImportant('1');
-		$theme->save();
-
-		/* clean cache DB*/
-		$this->DB->cleanSqlCache();
-		if ($this->Log) $this->Log->write('important post', 'post id(' . $id . '), theme id(' . $theme->getId() . ')');
-		return $this->showInfoMessage(__('Operation is successful'), '/forum/view_forum/' . $theme->getId_forum());
+		return $this->setThemeImportantStatus($id, true);
 	}
 	
 	
 	
 	public function unimportant($id = null) {
+		return $this->setThemeImportantStatus($id, false);
+	}
+
+	private function setThemeImportantStatus($id, $important)
+	{
 		//turn access
 		$this->ACL->turn(array('forum', 'important_themes'));
 		$id = (int)$id;
 		if ($id < 1) redirect('/forum/');
-		
-		
+
 		$themesModel = $this->Register['ModManager']->getModelInstance('Themes');
 		$theme = $themesModel->getById($id);
 		if (!$theme) return $this->showInfoMessage(__('Some error occurred'), '/forum/');
-		
-		$theme->setImportant('0');
-		$theme->save();
 
-		/* clean cache DB */
+		$theme->setImportant($important ? '1' : '0');
+		$theme->save();
 		$this->DB->cleanSqlCache();
-		if ($this->Log) $this->Log->write('unimportant post', 'post id(' . $id . '), theme id(' . $theme->getId_forum() . ')');
+		$action = $important ? 'important' : 'unimportant';
+		$logThemeId = $important ? $theme->getId() : $theme->getId_forum();
+		if ($this->Log) $this->Log->write($action . ' post', 'post id(' . $id . '), theme id(' . $logThemeId . ')');
 		return $this->showInfoMessage(__('Operation is successful'), '/forum/view_forum/' . $theme->getId_forum());
 	}
 	
@@ -3335,9 +3250,9 @@ Class ForumModule extends Module {
 		
         // Errors
         if (!empty($errors)) {
-            $_SESSION['FpsForm'] = array_merge(array('title' => null, 'description' => null, 'forum_id' => null,
+            $form = array_merge(array('title' => null, 'description' => null, 'forum_id' => null,
                 'theme' => null, 'locked' => null, 'first_top' => null), $_POST);
-            $_SESSION['FpsForm']['errors'] = $errors;
+            $this->storeForumFormErrors($errors, $form);
             redirect('/' . $this->module . '/move_posts_form/' . $id_theme);
         }
 

@@ -624,14 +624,7 @@ Class LoadsModule extends Module {
 
 
         // Check additional fields if an exists.
-        // This must be doing after define $error variable.
-        if (is_object($this->AddFields)) {
-            try {
-                $_addFields = $this->AddFields->checkFields();
-            } catch (Exception $e) {
-                $errors[] = $this->AddFields->getErrors();
-            }
-        }
+        $_addFields = $this->validateAdditionalFields($errors);
 
 
 		$fields = array('description', 'tags', 'sourse', 'sourse_email', 'sourse_site', 'download_url', 'download_url_size');
@@ -684,7 +677,7 @@ Class LoadsModule extends Module {
 
 		// Errors
 		if (!empty($errors)) {
-			$_SESSION['FpsForm'] = array_merge(array(
+			$form = array_merge(array(
 			'title' => null, 
 			'main_text' => null, 
 			'in_cat' => $in_cat,
@@ -697,7 +690,7 @@ Class LoadsModule extends Module {
 			'download_url_size' => null, 
 			'commented' => null, 
 			'available' => null), $_POST);
-			$_SESSION['FpsForm']['errors'] = $errors;
+			$this->storeFormErrors($errors, $form);
 			redirect('/' . $this->module . '/add_form/');
 		}
 
@@ -751,11 +744,7 @@ Class LoadsModule extends Module {
         $last_id = $entity->save();
 		
 
-        // Get last insert ID and save additional fields if an exists and activated.
-        // This must be doing only after save main(parent) material
-        if (is_object($this->AddFields)) {
-            $this->AddFields->save($last_id, $_addFields);
-        }
+        $this->saveAdditionalFields($last_id, $_addFields);
 
         downloadAttaches($this->module, $last_id);
 		
@@ -919,14 +908,7 @@ Class LoadsModule extends Module {
 
 
         // Check additional fields if an exists.
-        // This must be doing after define $error variable.
-        if (is_object($this->AddFields)) {
-            try {
-                $_addFields = $this->AddFields->checkFields();
-            } catch (Exception $e) {
-                $errors[] = $this->AddFields->getErrors();
-            }
-        }
+        $_addFields = $this->validateAdditionalFields($errors);
 		
 		
 		$valobj = $this->Register['Validate'];
@@ -979,10 +961,10 @@ Class LoadsModule extends Module {
 		
 		// Errors
 		if (!empty($errors)) {
-			$_SESSION['FpsForm'] = array_merge(array('title' => null, 'main_text' => null, 
+			$form = array_merge(array('title' => null, 'main_text' => null,
 				'description' => null, 'tags' => null, 'sourse' => null, 'sourse_email' => null, 'in_cat' => $in_cat,
 				'sourse_site' => null, 'download_url' => null, 'download_url_size' => null, 'commented' => null, 'available' => null), $_POST);
-			$_SESSION['FpsForm']['errors'] = $errors;
+			$this->storeFormErrors($errors, $form);
 			redirect('/' . $this->module . '/edit_form/' . $id );
 		}
 		
@@ -1025,10 +1007,7 @@ Class LoadsModule extends Module {
 		if (!empty($file)) $data['download'] = $file;
         $target($data);
         $target->save();
-		// Save additional fields if they is active
-		if (is_object($this->AddFields)) {
-			$this->AddFields->save($id, $_addFields);
-		}
+        $this->saveAdditionalFields($id, $_addFields);
 		
 		
 		//clear cache
@@ -1184,18 +1163,7 @@ Class LoadsModule extends Module {
      */
     public function on_home($id)
     {
-        //turn access
-        $this->ACL->turn(array($this->module, 'on_home'));
-        $id = (int)$id;
-        if ($id < 1) redirect('/' . $this->module . '/');
-
-
-        $entity = $this->Model->getById($id);
-        if (!$entity) redirect('/' . $this->module . '/');
-
-        $entity->setView_on_home('1');
-        $entity->save();
-        return $this->showInfoMessage(__('Operation is successful'), '/' . $this->module . '/');
+        return $this->setHomeVisibility($id, true);
     }
 
 
@@ -1207,16 +1175,20 @@ Class LoadsModule extends Module {
      */
     public function off_home($id)
     {
+        return $this->setHomeVisibility($id, false);
+    }
+
+    private function setHomeVisibility($id, $visible)
+    {
         //turn access
         $this->ACL->turn(array($this->module, 'on_home'));
         $id = (int)$id;
         if ($id < 1) redirect('/' . $this->module . '/');
 
-
         $entity = $this->Model->getById($id);
         if (!$entity) redirect('/' . $this->module . '/');
 
-        $entity->setView_on_home('0');
+        $entity->setView_on_home($visible ? '1' : '0');
         $entity->save();
         return $this->showInfoMessage(__('Operation is successful'), '/' . $this->module . '/');
     }
@@ -1479,6 +1451,31 @@ Class LoadsModule extends Module {
 		
 		return false;
 	}
+
+    private function validateAdditionalFields(&$errors)
+    {
+        if (!is_object($this->AddFields)) return array();
+
+        try {
+            return $this->AddFields->checkFields();
+        } catch (Exception $e) {
+            $errors[] = $this->AddFields->getErrors();
+            return array();
+        }
+    }
+
+    private function saveAdditionalFields($id, $fields)
+    {
+        if (is_object($this->AddFields)) {
+            $this->AddFields->save($id, $fields);
+        }
+    }
+
+    private function storeFormErrors($errors, $values)
+    {
+        $_SESSION['FpsForm'] = $values;
+        $_SESSION['FpsForm']['errors'] = $errors;
+    }
 	
 
 

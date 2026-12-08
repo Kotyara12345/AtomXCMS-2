@@ -185,6 +185,8 @@ class SearchModule extends Module {
 	 * @return string search form
 	 */
 	public function form() {
+		$searchQuery = isset($_SESSION['search_query']) ? (string) $_SESSION['search_query'] : '';
+		$selectedModules = isset($_SESSION['m']) && is_array($_SESSION['m']) ? $_SESSION['m'] : array();
 		$markers = array(
 			'action' => $this->getModuleURL(),
 			'search' => '',
@@ -214,9 +216,9 @@ class SearchModule extends Module {
 			unset($_SESSION['FpsForm']);
 		}
 
-		$markers['search'] = $_SESSION['search_query'];
+		$markers['search'] = $searchQuery;
 
-		foreach ($_SESSION['m'] as $m) {
+		foreach ($selectedModules as $m) {
 			$markers[$m] = 'checked';
 		}
 

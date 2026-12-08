@@ -133,9 +133,8 @@ Class StatisticsModule
 		
 		touchDir(ROOT . '/sys/logs/counter/', 0777);
 		$tmp_datafile = ROOT . '/sys/logs/counter/' . date("Y-m-d") . '.dat';
-		if (file_exists($tmp_datafile) && is_readable($tmp_datafile)) {
-			$stats = unserialize(file_get_contents($tmp_datafile), array('allowed_classes' => false));
-			
+		$stats = self::_readArrayFile($tmp_datafile);
+		if (!empty($stats)) {
 			$stats['views'] 			= $stats['views'] + $view;
 			$stats['cookie']			= $stats['cookie'] + $cookie;
 			$stats['ips'] 				= $stats['ips'] + $inc_ip;
@@ -165,7 +164,7 @@ Class StatisticsModule
 		if (!file_exists(ROOT . '/sys/logs/overal_stats.dat')) {
 			StatisticsModule::_updateOveralHits();
 		}
-		$overal = unserialize(file_get_contents(ROOT . '/sys/logs/overal_stats.dat'), array('allowed_classes' => false));
+		$overal = self::_readArrayFile(ROOT . '/sys/logs/overal_stats.dat');
 		if (!isset($overal['hits'])) {
 			$overal['hits'] = StatisticsModule::_updateOveralHits();
 		}
@@ -198,7 +197,7 @@ Class StatisticsModule
 		$guests = array();
 		$online_users = array();
 		if (file_exists($path) && is_readable($path)) {
-			$data = unserialize(file_get_contents($path), array('allowed_classes' => false));
+			$data = self::_readArrayFile($path);
 			$users = (!empty($data['users'])) ? $data['users'] : array();
 			$guests = (!empty($data['guests'])) ? $data['guests'] : array();
 		}
@@ -295,8 +294,17 @@ Class StatisticsModule
 	*
 	* clean overal stats key
 	*/
+	static private function _readArrayFile($path) {
+		if (!is_readable($path)) {
+			return array();
+		}
+
+		$data = @unserialize(file_get_contents($path), array('allowed_classes' => false));
+		return is_array($data) ? $data : array();
+	}
+
 	static private function _deleteOveralKey($key) {
-		$data = unserialize(file_get_contents(ROOT . '/sys/logs/overal_stats.dat'), array('allowed_classes' => false));
+		$data = self::_readArrayFile(ROOT . '/sys/logs/overal_stats.dat');
 		if (array_key_exists($key, $data)) unset($data[$key]);
 		file_put_contents(ROOT . '/sys/logs/overal_stats.dat', serialize($data));
 	}
@@ -319,11 +327,7 @@ Class StatisticsModule
 		$all_hits = (!empty($res)) ? $res[0]->getAll_hits() : 0;
 		
 		
-		if (file_exists($overal_file)) {
-			$data = unserialize(file_get_contents($overal_file), array('allowed_classes' => false));
-		} else {
-			$data = array();
-		}
+		$data = self::_readArrayFile($overal_file);
 		$data['hits'] = $all_hits;
 		
 		
@@ -358,7 +362,15 @@ Class StatisticsModule
 		if (is_array($res) && count($res)) { 
 			return;
 		} else {
-			$stats = unserialize(file_get_contents($file), array('allowed_classes' => false));
+			$stats = array_merge(array(
+				'ips' => 0,
+				'cookie' => 0,
+				'views' => 0,
+				'yandex_bot_views' => 0,
+				'google_bot_views' => 0,
+				'other_bot_views' => 0,
+				'other_site_visits' => 0,
+			), self::_readArrayFile($file));
 			$data = array(
 				'ips' => (int)$stats['ips'],
 				'cookie' => (int)$stats['cookie'],
@@ -414,13 +426,13 @@ Class StatisticsModule
 	function getWhoOnline() {
 		$path = ROOT . '/sys/logs/counter_online/online.dat';
 		$users = 0;
-		$quests = 0;
+		$guests = 0;
 		if (file_exists($path) && is_readable($path)) {
-			$data = unserialize(file_get_contents($path), array('allowed_classes' => false));
+			$data = self::_readArrayFile($path);
 			$users = (isset($data['users'])) ? count($data['users']) : 0;
 			$guests = (isset($data['guests'])) ? count($data['guests']) : 0;
 		}
-		return array('users' => $users, 'quests' => $quests);
+		return array('users' => $users, 'quests' => $guests);
 	}
 	
 

@@ -67,28 +67,33 @@ class ChatModule extends Module {
 		$chatDataPath = ROOT . '/sys/tmp/chat/messages.dat';
 		
 		
-		if (file_exists($chatDataPath)) {
-			$data = unserialize(file_get_contents($chatDataPath), array('allowed_classes' => false));
-			if (!empty($data)) {
+		$data = $this->readMessages($chatDataPath);
+		if (!empty($data)) {
 				$data = array_reverse($data);
 				
 				
 				foreach ($data as $key => &$record) {
+					if (!is_array($record)) {
+						unset($data[$key]);
+						continue;
+					}
 				
 					// Escape the message once, then parse BB codes, links and smiles into safe HTML
-					$record['message'] = $this->Register['PrintText']->parseBBCodes($record['message'], $record, 'chat');
+					$message = isset($record['message']) ? (string) $record['message'] : '';
+					$record['message'] = $this->Register['PrintText']->parseBBCodes($message, $record, 'chat');
 				
 					/* view ip adres if admin */
 					if ($this->ACL->turn(array('chat', 'delete_materials'), false)) {
+						$ip = isset($record['ip']) ? (string) $record['ip'] : '';
 						$record['ip'] = '<noindex><a rel="nofollow" target="_blank" href="https://apps.db.ripe.net/search/query.html?searchtext='
-							. h($record['ip']) . '" class="fps-ip" title="IP: ' . h($record['ip']) . '"></a></noindex>';
+							. h($ip) . '" class="fps-ip" title="IP: ' . h($ip) . '"></a></noindex>';
 					} else {
 						$record['ip'] = '';
 					}
 				}
+				unset($record);
 				
 				$content = $this->render('list.html', array('messages' => $data));
-			}
 		}
 
         $this->showAjaxResponse(array('result' => $content));
@@ -157,30 +162,16 @@ class ChatModule extends Module {
 		
 		/* create dir for chat tmp file if not exists */
 		if (!file_exists(ROOT . '/sys/tmp/chat/')) mkdir(ROOT . '/sys/tmp/chat/', 0777, true);
-		/* get data */
-		if (file_exists(ROOT . '/sys/tmp/chat/messages.dat')) {
-			$data = unserialize(file_get_contents(ROOT . '/sys/tmp/chat/messages.dat'), array('allowed_classes' => false));
-		} else {
-			$data = array();
-		}
-		
-		
-		/* cut data (no more 50 messages */
-		while (count($data) > 50) {
-			array_shift($data);
-		}
-		$data[] = array(
+		$messageData = array(
 			'name' => $name,
 			'message' => $message,
 			'ip' => $ip,
 			'date' => date("Y-m-d H:i"),
 		);
 		
-		
-		/* save messages */
-		$file = fopen(ROOT . '/sys/tmp/chat/messages.dat', 'w+');
-		fwrite($file, serialize($data));
-		fclose($file);
+		if (!$this->appendMessage(ROOT . '/sys/tmp/chat/messages.dat', $messageData)) {
+			die('error');
+		}
 		die('ok');
 		
 	}
@@ -235,6 +226,57 @@ class ChatModule extends Module {
 
 
 		return $source;
+	}
+
+	/**
+	 * Load chat messages from the temporary store.
+	 * A truncated or invalid file must not break chat rendering or posting.
+	 */
+	private function readMessages($path) {
+		if (!is_readable($path)) {
+			return array();
+		}
+
+		$data = @unserialize(file_get_contents($path), array('allowed_classes' => false));
+		return is_array($data) ? $data : array();
+	}
+
+	/**
+	 * Append one message while holding an exclusive lock for the entire
+	 * read-modify-write operation. This prevents concurrent requests from
+	 * overwriting each other's messages.
+	 */
+	private function appendMessage($path, $message) {
+		$file = @fopen($path, 'c+');
+		if (!$file || !flock($file, LOCK_EX)) {
+			if ($file) {
+				fclose($file);
+			}
+			return false;
+		}
+
+		try {
+			rewind($file);
+			$raw = stream_get_contents($file);
+			$data = is_string($raw) ? @unserialize($raw, array('allowed_classes' => false)) : false;
+			if (!is_array($data)) {
+				$data = array();
+			}
+			while (count($data) >= 50) {
+				array_shift($data);
+			}
+			$data[] = $message;
+
+			$serialized = serialize($data);
+			if (!ftruncate($file, 0)) {
+				return false;
+			}
+			rewind($file);
+			return fwrite($file, $serialized) === strlen($serialized) && fflush($file);
+		} finally {
+			flock($file, LOCK_UN);
+			fclose($file);
+		}
 	}
 	
 	

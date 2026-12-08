@@ -1,0 +1,9 @@
+{
+  "className": "YandexMetricaPlugin",
+  "title": "Яндекс Метрика",
+  "description": "Подключение счётчика и просмотр сводной статистики в панели управления",
+  "active": 0,
+  "points": ["before_view"],
+  "counter_id": "",
+  "period_days": 7
+}

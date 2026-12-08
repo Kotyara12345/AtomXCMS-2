@@ -48,7 +48,7 @@ proxy to overwrite `X-Forwarded-Proto` and append the real peer to
 
 #### Steps to Install
 
-* Download the version you need.
+* Download the version you need from the [GitHub Releases](https://github.com/Kotyara12345/AtomXCMS-2/releases).
 * Unzip the archive to a target www(public_html) folder on your server.
 * You may also need to recursively CHMOD the folder(files) /sitemap.xml/, /sys/tmp/, /sys/logs/, /sys/cache/, /sys/avatars/, /sys/files/, /sys/settings/, /sys/plugins/ and /template/ to 755(or 777) if your host doesn't set it implicitly.
 * Type http://yourdomain.org/install/ in the browser.
@@ -151,9 +151,9 @@ panel keeps them after regenerating the configuration.
 * [Forum](http://atomx.net/forum/)
 * [Documentation](http://atomx.net/stat/category/27/)
 * [Github Repository](https://github.com/Kotyara12345/AtomXCMS-2/)
+* [GitHub Releases](https://github.com/Kotyara12345/AtomXCMS-2/releases)
 
 Copyright (C) 2026 Alexander Skobyalko / Kotyara12345
-Project have been developing with support by the hosting provider QWARTA.RU.
 
 ---
 
@@ -198,7 +198,7 @@ PHP. Отдельные каталоги `bin` и `docs` для установк
 
 #### Шаги установки
 
-* Скачайте нужную версию.
+* Скачайте нужную версию из [релизов GitHub](https://github.com/Kotyara12345/AtomXCMS-2/releases).
 * Распакуйте архив в целевую папку www(public_html) на сервере.
 * Возможно, потребуется рекурсивно выставить права (CHMOD) 755 (или 777) на /sitemap.xml/, /sys/tmp/, /sys/logs/, /sys/cache/, /sys/avatars/, /sys/files/, /sys/settings/, /sys/plugins/ и /template/, если хостинг не выставляет их автоматически.
 * Откройте в браузере http://yourdomain.org/install/.
@@ -303,6 +303,6 @@ location / {
 * [Форум](http://atomx.net/forum/)
 * [Документация](http://atomx.net/stat/category/27/)
 * [Репозиторий на GitHub](https://github.com/Kotyara12345/AtomXCMS-2/)
+* [Релизы GitHub](https://github.com/Kotyara12345/AtomXCMS-2/releases)
 
 Copyright (C) 2026 Александр Скобялко / Kotyara12345
-Проект разрабатывался при поддержке хостинг-провайдера QWARTA.RU.

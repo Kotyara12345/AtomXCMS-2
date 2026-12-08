@@ -259,40 +259,24 @@ Class UsersModule extends Module {
 		}
 		
 		
-		if ('1' === $pol) $pol =  'm';
-		else if ('2' === $pol) $pol = 'f';
-		else $pol = '';
+		$pol = AtmProfileInput::gender($pol);
 
 	
 		// Обрезаем переменные до длины, указанной в параметре maxlength тега input
-		$name    	  = mb_substr($name, 0, 30);
-		$password     = mb_substr($password, 0, 30);
-		$confirm      = mb_substr($confirm, 0, 30);
-		$email        = mb_substr($email, 0, 60);
-		$icq          = mb_substr($icq, 0, 12);
-		$jabber    	  = mb_substr($jabber, 0, 100);
-		$city	      = mb_substr($city, 0, 50);
-		$telephone    = AtmPhone::normalize($telephone);
-		$byear	      = intval(mb_substr($byear, 0, 4));
-		$bmonth	      = intval(mb_substr($bmonth, 0, 2));
-		$bday	      = intval(mb_substr($bday, 0, 2));
-		$url          = mb_substr($url, 0, 60);
-		$about        = mb_substr($about, 0, 1000);
-		$signature    = mb_substr($signature, 0, 500);
+		$name    	  = AtmProfileInput::limit($name, 30);
+		$password     = AtmProfileInput::limit($password, 30);
+		$confirm      = AtmProfileInput::limit($confirm, 30);
+		$profile = AtmProfileInput::profile(compact(
+			'email', 'icq', 'jabber', 'city', 'telephone', 'byear', 'bmonth',
+			'bday', 'url', 'about', 'signature'
+		));
+		$email = $profile['email'];
 
 
 		$errors = $this->Register['Validate']->check($this->Register['action']);
 
 
-		// Проверяем, заполнены ли обязательные поля
-		// Additional fields checker
-		if (is_object($this->AddFields)) {
-            try {
-                $_addFields = $this->AddFields->checkFields();
-            } catch (Exception $e) {
-                $errors[] = $this->AddFields->getErrors();
-            }
-		}
+		$_addFields = $this->validateAdditionalFields($errors);
 
 	
 		// Проверяем поле "код"
@@ -326,8 +310,7 @@ Class UsersModule extends Module {
 		}
 		
 
-		$timezone = (int)($_POST['timezone'] ?? 0);
-		if ( $timezone < -12 or $timezone > 12 ) $timezone = 0;
+		$timezone = AtmProfileInput::timezone($_POST['timezone'] ?? 0);
 
 		
 		// Если были допущены ошибки при заполнении формы - перенаправляем посетителя на страницу регистрации
@@ -372,10 +355,7 @@ Class UsersModule extends Module {
 
         $entity = new UsersEntity($data);
         $id = $entity->save();
-		// Additional fields saver
-		if (is_object($this->AddFields)) {
-			$this->AddFields->save($id, $_addFields);
-		}
+		$this->saveAdditionalFields($id, $_addFields);
 		
 		
 		if (file_exists(ROOT . '/sys/tmp/images/' . $tmp_key . '.jpg')) {
@@ -481,10 +461,9 @@ Class UsersModule extends Module {
 	public function send_new_password()
     {
 		// Обрезаем переменные до длины, указанной в параметре maxlength тега input
-		$name  = (!empty($_POST['username'])) ? mb_substr( $_POST['username'], 0, 30 ) : '';
-		$email = (!empty($_POST['email'])) ? mb_substr( $_POST['email'], 0, 60 ) : '';
+		$name  = (!empty($_POST['username'])) ? AtmProfileInput::limit($_POST['username'], 30) : '';
+		$email = (!empty($_POST['email'])) ? AtmProfileInput::email($_POST['email']) : '';
 		$name  = trim( $name );
-		$email = trim( $email );
 
         if (!empty($name)) {
             $this->Register['Validate']->disableFieldCheck('email');
@@ -626,7 +605,7 @@ Class UsersModule extends Module {
 	// Функция возвращает html формы для редактирования данных о пользователе
 	public function edit_form()
     {
-		if (!isset($_SESSION['user'])) redirect('/');
+		$this->requireAuthenticatedUser();
 
 		
 		//turn access
@@ -634,10 +613,7 @@ Class UsersModule extends Module {
 
 
         $user = $this->Model->getById((int)$_SESSION['user']['id']);
-		if (is_object($this->AddFields) && $user) {
-            $user = $this->AddFields->mergeRecords(array($user), true);
-            $user = $user[0];
-		}
+        $user = $this->mergeAdditionalUserFields($user, true);
 		$user->setStatistic($this->Model->getFullUserStatistic($_SESSION['user']['id']));
 
 
@@ -725,7 +701,7 @@ Class UsersModule extends Module {
 	 */
 	public function update()
     {
-		if ( !isset( $_SESSION['user'] ) ) redirect('/');
+		$this->requireAuthenticatedUser();
 
 		//turn access
 		$this->ACL->turn(array('users', 'edit_mine'));
@@ -744,9 +720,7 @@ Class UsersModule extends Module {
 		}
 		
 		
-		if ('1' === $pol) $pol =  'm';
-		else if ('2' === $pol) $pol = 'f';
-		else $pol = '';
+		$pol = AtmProfileInput::gender($pol);
 		
 
 		
@@ -757,20 +731,20 @@ Class UsersModule extends Module {
 
 		
 		// Обрезаем переменные до длины, указанной в параметре maxlength тега input
-		$password     = mb_substr($password, 0, 30);
-		$newpassword  = mb_substr($newpassword, 0, 30);
-		$confirm      = mb_substr($confirm, 0, 30);
-		$email        = mb_substr($email, 0, 60);
-		$icq          = mb_substr($icq, 0, 12);
-		$jabber    	  = mb_substr($jabber, 0, 100);
-		$city	      = mb_substr($city, 0, 50);
+		$password     = AtmProfileInput::limit($password, 30);
+		$newpassword  = AtmProfileInput::limit($newpassword, 30);
+		$confirm      = AtmProfileInput::limit($confirm, 30);
+		$email        = AtmProfileInput::email($email);
+		$icq          = AtmProfileInput::limit($icq, 12);
+		$jabber    	  = AtmProfileInput::limit($jabber, 100);
+		$city	      = AtmProfileInput::limit($city, 50);
 		$telephone    = AtmPhone::normalize($telephone);
-		$byear	      = intval(mb_substr($byear, 0, 4));
-		$bmonth	      = intval(mb_substr($bmonth, 0, 2));
-		$bday	      = intval(mb_substr($bday, 0, 2));
-		$url          = mb_substr($url, 0, 60);
-		$about        = mb_substr($about, 0, 1000);
-		$signature    = mb_substr($signature, 0, 500);
+		$byear	      = AtmProfileInput::integer($byear, 4);
+		$bmonth	      = AtmProfileInput::integer($bmonth, 2);
+		$bday	      = AtmProfileInput::integer($bday, 2);
+		$url          = AtmProfileInput::limit($url, 60);
+		$about        = AtmProfileInput::limit($about, 1000);
+		$signature    = AtmProfileInput::limit($signature, 500);
 		$email_notification = intval($email_notification);
 		$summer_time = intval($summer_time);
 
@@ -795,37 +769,12 @@ Class UsersModule extends Module {
         $errors = $this->Register['Validate']->check($this->Register['action']);
 
 
-		// Additional fields
-		if (is_object($this->AddFields)) {
-            try {
-                $_addFields = $this->AddFields->checkFields();
-            } catch (Exception $e) {
-                $errors[] = $this->AddFields->getErrors();
-            }
-		}
+		$_addFields = $this->validateAdditionalFields($errors);
 		
 
-		$tmp_key = rand(0, 9999999);
-		if (!empty($_FILES['avatar']['name'])) {
-		
-			touchDir(ROOT . '/sys/tmp/images/', 0777);
-			$path = ROOT . '/sys/tmp/images/' . $tmp_key . '.jpg';
-			
-			
-			if (!isset($check_image) && move_uploaded_file($_FILES['avatar']['tmp_name'], $path)) {
-				chmod($path, 0644);
-				@$sizes = resampleImage($path, $path, 100);
-				if (!$sizes) {
-					@unlink($path);
-					$errors[] = __('Some error in avatar');
-				}
-			} else {
-				$errors[] = __('Some error in avatar');
-			}
-		}
+		$tmp_key = $this->prepareAvatarUpload($errors);
 
-		$timezone = (int)($_POST['timezone'] ?? 0);
-		if ($timezone < -12 || $timezone > 12) $timezone = 0;
+		$timezone = AtmProfileInput::timezone($_POST['timezone'] ?? 0);
 
 		
 		// if an Errors
@@ -839,22 +788,12 @@ Class UsersModule extends Module {
 		}
 
 		
-		// Если выставлен флажок "Удалить загруженный ранее файл"
-		if (isset( $_POST['unlink']) and is_file(ROOT . '/sys/avatars/' . $_SESSION['user']['id'] . '.jpg')) {
-			atm_webp_delete(ROOT . '/sys/avatars/' . $_SESSION['user']['id'] . '.jpg');
-			unlink(ROOT . '/sys/avatars/' . $_SESSION['user']['id'] . '.jpg');
-		}
-		/* copy and delete tmp image */
-		if (file_exists(ROOT . '/sys/tmp/images/' . $tmp_key . '.jpg')) {
-			if (copy(ROOT . '/sys/tmp/images/' . $tmp_key . '.jpg', ROOT . '/sys/avatars/' . $_SESSION['user']['id'] . '.jpg')) {
-				chmod( ROOT . '/sys/avatars/' . $_SESSION['user']['id'] . '.jpg', 0644 );
-				atm_webp_after_upload(ROOT . '/sys/avatars/' . $_SESSION['user']['id'] . '.jpg');
-			}
-			unlink(ROOT . '/sys/tmp/images/' . $tmp_key . '.jpg');
-		}
+		$this->saveAvatarUpload($_SESSION['user']['id'], $tmp_key);
 
 		// Все поля заполнены правильно - записываем изменения в БД
-		if (!empty($url) && mb_substr($url, 0, mb_strlen('http://')) !== 'http://') $url = 'http://' . $url;
+		if (!empty($profile['url']) && mb_substr($profile['url'], 0, mb_strlen('http://')) !== 'http://') {
+			$profile['url'] = 'http://' . $profile['url'];
+		}
 
 
         $user = $this->Model->getById($_SESSION['user']['id']);
@@ -869,18 +808,7 @@ Class UsersModule extends Module {
 			$_SESSION['user']['email'] = $email;
 		}
 		
-        $user->setTimezone($timezone);
-        $user->setUrl($url);
-        $user->setIcq($icq);
-        $user->setJabber($jabber);
-        $user->setCity($city);
-        $user->setTelephone($telephone);
-        $user->setPol($pol);
-        $user->setByear($byear);
-        $user->setBmonth($bmonth);
-        $user->setBday($bday);
-        $user->setAbout($about);
-        $user->setSignature($signature);
+        $this->applyProfileFields($user, array_merge(compact('timezone', 'pol'), $profile));
         $user->setEmail_notification($email_notification);
         $user->setSummer_time($summer_time);
         $user->save();
@@ -906,10 +834,7 @@ Class UsersModule extends Module {
 		// the old "remember me" browsers must not sign in with the old password
 		if (!empty($changePassword)) atm_admin_remember_purge($user->getId());
 
-		// Additional fields saving
-		if (is_object($this->AddFields)) {
-			$this->AddFields->save($_SESSION['user']['id'], $_addFields);
-		}
+		$this->saveAdditionalFields($_SESSION['user']['id'], $_addFields);
 		
 		
 		// Теперь надо обновить данные о пользователе в массиве $_SESSION['user']
@@ -938,7 +863,7 @@ Class UsersModule extends Module {
 		$this->ACL->turn(array('users', 'edit_users'));
 		$id = (int)$id;
 		if ( $id < 1 ) redirect('/users/');
-		if (!isset($_SESSION['user'])) redirect('/');
+		$this->requireAuthenticatedUser();
 
 
 		$statusArray = $this->Register['ACL']->get_group_info();
@@ -949,10 +874,7 @@ Class UsersModule extends Module {
 		// Получаем данные о пользователе из БД
         $user = $this->Model->getById($id);
         if (empty($user)) return $this->showInfoMessage(__('Can not find user'), '/users/' );
-        if (is_object($this->AddFields)) {
-            $user = $this->AddFields->mergeRecords(array($user), true);
-            $user = $user[0];
-        }
+        $user = $this->mergeAdditionalUserFields($user, true);
 
 
         // Check for preview or errors
@@ -1065,16 +987,13 @@ Class UsersModule extends Module {
 		if ($id < 1) redirect('/users/' );
 		// Если профиль пытается редактировать не зарегистрированный
 		// пользователь - функция вызвана по ошибке
-		if (!isset($_SESSION['user'])) redirect( '/');
+		$this->requireAuthenticatedUser();
 
 		
 		// Получаем данные о пользователе из БД
         $user = $this->Model->getById($id);
         if (!$user) return $this->showInfoMessage(__('Can not find user'), '/users/' );
-        if (is_object($this->AddFields) && $user) {
-            $user = $this->AddFields->mergeRecords(array($user), true);
-            $user = $user[0];
-        }
+        $user = $this->mergeAdditionalUserFields($user, true);
 
 
 		$fields = array('name', 'email', 'oldEmail', 'icq', 'jabber', 'pol', 'city', 
@@ -1089,9 +1008,7 @@ Class UsersModule extends Module {
 		}
 		
 
-		if ('1' === $pol) $pol =  'm';
-		else if ('2' === $pol) $pol = 'f';
-		else $pol = '';
+		$pol = AtmProfileInput::gender($pol);
 		
 		
 		// Обрезаем лишние пробелы
@@ -1100,33 +1017,20 @@ Class UsersModule extends Module {
 
 		
 		// Обрезаем переменные до длины, указанной в параметре maxlength тега input
-		$newpassword  = mb_substr($newpassword, 0, 30);
-		$confirm      = mb_substr($confirm, 0, 30);
-		$email        = mb_substr($email, 0, 60);
+		$newpassword  = AtmProfileInput::limit($newpassword, 30);
+		$confirm      = AtmProfileInput::limit($confirm, 30);
+		$profile = AtmProfileInput::profile(compact(
+			'email', 'icq', 'jabber', 'city', 'telephone', 'byear', 'bmonth',
+			'bday', 'url', 'about', 'signature'
+		));
+		$email        = $profile['email'];
 		$oldEmail     = mb_substr($user->getEmail(), 0, 60);
-		$icq          = mb_substr($icq, 0, 12);
-		$jabber    	  = mb_substr($jabber, 0, 100);
-		$city	      = mb_substr($city, 0, 50);
-		$telephone    = AtmPhone::normalize($telephone);
-		$byear	      = intval(mb_substr($byear, 0, 4));
-		$bmonth	      = intval(mb_substr($bmonth, 0, 2));
-		$bday	      = intval(mb_substr($bday, 0, 2));
-		$url          = mb_substr($url, 0, 60);
-		$about        = mb_substr($about, 0, 1000);
-		$signature    = mb_substr($signature, 0, 500);
 
 
         $errors = $this->Register['Validate']->check($this->Register['action']);
 
 
-		// Additional fields
-		if (is_object($this->AddFields)) {
-            try {
-                $_addFields = $this->AddFields->checkFields();
-            } catch (Exception $e) {
-                $errors[] = $this->AddFields->getErrors();
-            }
-		}
+		$_addFields = $this->validateAdditionalFields($errors);
 		
 		
 		
@@ -1148,29 +1052,11 @@ Class UsersModule extends Module {
 		}
 		
 		
-		$tmp_key = rand(0, 9999999);
-		if (!empty($_FILES['avatar']['name'])) {
-		
-			touchDir(ROOT . '/sys/tmp/images/', 0777);
-			$path = ROOT . '/sys/tmp/images/' . $tmp_key . '.jpg';
-
-			
-			if (!isset($check_image) && move_uploaded_file($_FILES['avatar']['tmp_name'], $path)) {
-				chmod($path, 0644);
-				@$sizes = resampleImage($path, $path, 100);
-				if (!$sizes) {
-					@unlink($path);
-					$errors[] = __('Some error in avatar');
-				}
-			} else {
-				$errors[] = __('Some error in avatar');
-			}
-		}
+		$tmp_key = $this->prepareAvatarUpload($errors);
 
 
 		$status = (int)$_POST['status'];
-		$timezone = (int)($_POST['timezone'] ?? 0);
-		if ( $timezone < -12 or $timezone > 12 ) $timezone = 0;
+		$timezone = AtmProfileInput::timezone($_POST['timezone'] ?? 0);
 
 
 		// Errors
@@ -1199,18 +1085,7 @@ Class UsersModule extends Module {
 		}
 
 
-		// Если выставлен флажок "Удалить загруженный ранее файл"
-		if (isset($_POST['unlink']) and is_file(ROOT . '/sys/avatars/' . $id . '.jpg')) {
-			atm_webp_delete(ROOT . '/sys/avatars/' . $id . '.jpg');
-			unlink(ROOT . '/sys/avatars/' . $id . '.jpg');
-		}
-		if (file_exists(ROOT . '/sys/tmp/images/' . $tmp_key . '.jpg')) {
-			if (copy(ROOT . '/sys/tmp/images/' . $tmp_key . '.jpg', ROOT . '/sys/avatars/' . $id . '.jpg')) {
-				chmod(ROOT . '/sys/avatars/' . $id . '.jpg', 0644 );
-				atm_webp_after_upload(ROOT . '/sys/avatars/' . $id . '.jpg');
-			}
-			unlink(ROOT . '/sys/tmp/images/' . $tmp_key . '.jpg');
-		}
+		$this->saveAvatarUpload($id, $tmp_key);
 
 
 
@@ -1226,28 +1101,14 @@ Class UsersModule extends Module {
 		}
         $user->setName($name);
         $user->setStatus($status);
-        $user->setTimezone($timezone);
-        $user->setUrl($url);
-        $user->setIcq($icq);
-        $user->setJabber($jabber);
-        $user->setCity($city);
-        $user->setTelephone($telephone);
-        $user->setPol($pol);
-        $user->setByear($byear);
-        $user->setBmonth($bmonth);
-        $user->setBday($bday);
-        $user->setAbout($about);
-        $user->setSignature($signature);
+        $this->applyProfileFields($user, array_merge(compact('timezone', 'pol'), $profile));
         $user->save();
 
 
 		// the old "remember me" browsers must not sign in with the old password
 		if (!empty($changePassword)) atm_admin_remember_purge($user->getId());
 
-		// Additional fields saving
-		if (is_object($this->AddFields)) {
-			$this->AddFields->save($id, $_addFields);
-		}
+		$this->saveAdditionalFields($id, $_addFields);
 		
 		if ($this->Log) $this->Log->write('editing user by adm', 'user id(' . $id . ') adm id(' . $_SESSION['user']['id'] . ')');
 		return $this->showInfoMessage(__('Operation is successful'), getProfileUrl($id));
@@ -1266,10 +1127,7 @@ Class UsersModule extends Module {
 		
 		$user = $this->Model->getById($id);
 		if (empty($user)) return $this->showInfoMessage(__('Can not find user'), '/users/' );
-		if (is_object($this->AddFields)) {
-			$user = $this->AddFields->mergeRecords(array($user));
-            $user = $user[0];
-		}
+		$user = $this->mergeAdditionalUserFields($user);
 
 		
 		if (isset($_SESSION['user'])) {
@@ -1457,14 +1315,12 @@ Class UsersModule extends Module {
 	public function pm_send()
     {
 		// Незарегистрированный пользователь не может отправлять личные сообщения
-		if ( !isset( $_SESSION['user'] ) ) {
-			redirect('/');
-		}
+		$this->requireAuthenticatedUser();
 
 		// Обрезаем лишние пробелы
-		$toUser  = trim($_POST['toUser']);
-		$subject = (!empty($_POST['subject'])) ? trim($_POST['subject']) : '';
-		$message = trim($_POST['main_text']);
+		$toUser  = $this->getPostedText('toUser');
+		$subject = $this->getPostedText('subject');
+		$message = $this->getPostedText('main_text');
 
 		
 		// Если пользователь хочет посмотреть на сообщение перед отправкой
@@ -1529,11 +1385,11 @@ Class UsersModule extends Module {
 		
 		// Errors
 		if (!empty($errors )) {
-			$_SESSION['FpsForm'] = array();
-			$_SESSION['FpsForm']['errors'] = $errors;
-			$_SESSION['FpsForm']['toUser'] = $toUser;
-			$_SESSION['FpsForm']['subject'] = $subject;
-			$_SESSION['FpsForm']['message'] = $message;
+			$this->storeFormErrors($errors, array(
+				'toUser' => $toUser,
+				'subject' => $subject,
+				'message' => $message,
+			));
             if (isset($_REQUEST['ajax'])) {
                 $data = $_SESSION['FpsForm'];
                 unset($_SESSION['FpsForm']);
@@ -1598,7 +1454,7 @@ Class UsersModule extends Module {
 	// Функция возвращает личное сообщение для просмотра пользователем
 	public function pm_view($user_id = null)
     {
-		if (!isset($_SESSION['user'])) redirect('/' . $this->module . '/');
+		$this->requireAuthenticatedUser('/' . $this->module . '/');
         $user_id = (int)$user_id;
 		if ($user_id < 1) redirect('/' . $this->module . '/pm/' );
 
@@ -1707,7 +1563,7 @@ Class UsersModule extends Module {
 	// Папка личных сообщений (входящие)
 	public function pm()
     {
-		if (!isset($_SESSION['user'])) redirect('/');
+		$this->requireAuthenticatedUser();
 
 
         // Navigation Panel
@@ -1758,30 +1614,11 @@ Class UsersModule extends Module {
 	// Функция удаляет личное сообщение; ID сообщения передается методом GET
 	public function pm_delete($id_msg = null)
     {
-		if (!isset( $_SESSION['user'])) redirect('/');
+		$this->requireAuthenticatedUser();
 		$messagesModel = $this->Register['ModManager']->getModelName('Messages');
 		$messagesModel = new $messagesModel;
 		
-		$multi_del = true;
-		if (empty($_POST['ids']) 
-		|| !is_array($_POST['ids'])
-		|| count($_POST['ids']) < 1) $multi_del = false;
-
-		$idMsg = (int)$id_msg;
-		if ($idMsg < 1 && $multi_del === false) redirect('/');
-		
-		
-		// We create array with ids for delete
-		$ids = array();
-		if ($multi_del === false) {
-			$ids[] = $idMsg;
-		} else {
-			foreach ($_POST['ids'] as $id) {
-				$id = intval($id);
-				if ($id < 1) continue;
-				$ids[] = $id;
-			}
-		}
+		$ids = $this->getSelectedIds($id_msg);
 		if (count($ids) < 1) redirect('/');
 
 		$collocutor_id = null;
@@ -1836,30 +1673,10 @@ Class UsersModule extends Module {
 	// Функция удаляет личное сообщение; ID сообщения передается методом GET
 	public function pm_delete_by_user($id_msg = null)
     {
-		if (!isset( $_SESSION['user'])) redirect('/');
+		$this->requireAuthenticatedUser();
 		$messagesModel = $this->Register['ModManager']->getModelInstance('Messages');
 		
-		$multi_del = true;
-		if (empty($_POST['ids']) 
-		|| !is_array($_POST['ids'])
-		|| count($_POST['ids']) < 1) $multi_del = false;
-
-		$idMsg = (int)$id_msg;
-		if ($idMsg < 1 && $multi_del === false) redirect('/');
-		
-		
-		// We create array with ids for delete
-		// There are ids of users
-		$ids = array();
-		if ($multi_del === false) {
-			$ids[] = $idMsg;
-		} else {
-			foreach ($_POST['ids'] as $id) {
-				$id = intval($id);
-				if ($id < 1) continue;
-				$ids[] = $id;
-			}
-		}
+		$ids = $this->getSelectedIds($id_msg);
 		if (count($ids) < 1) redirect('/');
 
 		
@@ -1891,7 +1708,7 @@ Class UsersModule extends Module {
 	 */
 	public function send_mail_form($id = null)
     {
-		if (!isset($_SESSION['user'])) redirect('/');
+		$this->requireAuthenticatedUser();
 		$id = intval($id);
 		if (!$id) redirect('/');
         if ($id == $_SESSION['user']['id'])
@@ -1935,12 +1752,12 @@ Class UsersModule extends Module {
 	// Отправка письма пользователю сайта
 	public function send_mail()
     {
-		if (!isset($_SESSION['user'])) redirect('/');
+		$this->requireAuthenticatedUser();
 		
 		// Обрезаем лишние пробелы
-		$toUser  = trim( $_POST['toUser'] );
-		$subject = trim( $_POST['subject'] );
-		$message = trim( $_POST['message'] );
+		$toUser  = $this->getPostedText('toUser');
+		$subject = $this->getPostedText('subject');
+		$message = $this->getPostedText('message');
 
 		
 		$errors = $this->Register['Validate']->check($this->Register['action']);
@@ -1957,11 +1774,11 @@ Class UsersModule extends Module {
 		// Если были допущены ошибки при заполнении формы -
 		// перенаправляем посетителя для исправления ошибок
 		if (!empty($errors)) {
-			$_SESSION['FpsForm'] = array();
-			$_SESSION['FpsForm']['errors'] = $errors;
-			$_SESSION['FpsForm']['toUser']  = $toUser;
-			$_SESSION['FpsForm']['subject'] = $subject;
-			$_SESSION['FpsForm']['message'] = $message;
+			$this->storeFormErrors($errors, array(
+				'toUser' => $toUser,
+				'subject' => $subject,
+				'message' => $message,
+			));
 			redirect('/users/send_mail_form/' . $user->getId());
 		}
 
@@ -2774,6 +2591,108 @@ Class UsersModule extends Module {
 
 	
 	
+	private function applyProfileFields($user, $values)
+	{
+		$setters = array(
+			'timezone' => 'setTimezone', 'url' => 'setUrl', 'icq' => 'setIcq',
+			'jabber' => 'setJabber', 'city' => 'setCity', 'telephone' => 'setTelephone',
+			'pol' => 'setPol', 'byear' => 'setByear', 'bmonth' => 'setBmonth',
+			'bday' => 'setBday', 'about' => 'setAbout', 'signature' => 'setSignature',
+		);
+		foreach ($setters as $field => $setter) {
+			if (array_key_exists($field, $values)) $user->$setter($values[$field]);
+		}
+	}
+
+	private function prepareAvatarUpload(&$errors)
+	{
+		$tmpKey = rand(0, 9999999);
+		if (empty($_FILES['avatar']['name'])) return $tmpKey;
+
+		touchDir(ROOT . '/sys/tmp/images/', 0777);
+		$path = ROOT . '/sys/tmp/images/' . $tmpKey . '.jpg';
+		if (move_uploaded_file($_FILES['avatar']['tmp_name'], $path)) {
+			chmod($path, 0644);
+			if (!@resampleImage($path, $path, 100)) {
+				@unlink($path);
+				$errors[] = __('Some error in avatar');
+			}
+		} else {
+			$errors[] = __('Some error in avatar');
+		}
+
+		return $tmpKey;
+	}
+
+	private function saveAvatarUpload($userId, $tmpKey)
+	{
+		$avatarPath = ROOT . '/sys/avatars/' . $userId . '.jpg';
+		$tmpPath = ROOT . '/sys/tmp/images/' . $tmpKey . '.jpg';
+		if (isset($_POST['unlink']) && is_file($avatarPath)) {
+			atm_webp_delete($avatarPath);
+			unlink($avatarPath);
+		}
+		if (file_exists($tmpPath)) {
+			if (copy($tmpPath, $avatarPath)) {
+				chmod($avatarPath, 0644);
+				atm_webp_after_upload($avatarPath);
+			}
+			unlink($tmpPath);
+		}
+	}
+
+	private function validateAdditionalFields(&$errors)
+	{
+		if (!is_object($this->AddFields)) return array();
+
+		try {
+			return $this->AddFields->checkFields();
+		} catch (Exception $e) {
+			$errors[] = $this->AddFields->getErrors();
+			return array();
+		}
+	}
+
+	private function saveAdditionalFields($userId, $fields)
+	{
+		if (is_object($this->AddFields)) {
+			$this->AddFields->save($userId, $fields);
+		}
+	}
+
+	private function mergeAdditionalUserFields($user, $withInputs = false)
+	{
+		if (!is_object($this->AddFields) || !$user) return $user;
+
+		$users = $this->AddFields->mergeRecords(array($user), $withInputs);
+		return !empty($users[0]) ? $users[0] : $user;
+	}
+
+	private function getSelectedIds($singleId)
+	{
+		$ids = !empty($_POST['ids']) && is_array($_POST['ids']) ? $_POST['ids'] : array($singleId);
+		$ids = array_map('intval', $ids);
+
+		return array_values(array_filter($ids, function($id) {
+			return $id > 0;
+		}));
+	}
+
+	private function requireAuthenticatedUser($redirect = '/')
+	{
+		if (!isset($_SESSION['user'])) redirect($redirect);
+	}
+
+	private function getPostedText($field)
+	{
+		return trim((string)($_POST[$field] ?? ''));
+	}
+
+	private function storeFormErrors($errors, $values)
+	{
+		$_SESSION['FpsForm'] = array_merge(array('errors' => $errors), $values);
+	}
+
 	protected function _getValidateRules()
 	{
         $Register = Register::getInstance();
