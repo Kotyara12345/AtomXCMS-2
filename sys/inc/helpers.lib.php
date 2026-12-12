@@ -75,13 +75,20 @@ function getSimpleFileSize($size) {
  * Return count registered users. 
  * Cache results.
  */
+function atm_registered_users_cache()
+{
+    $cache = new Cache;
+    $cache->lifeTime = 3600;
+    $cache->prefix = 'statistic';
+    return $cache;
+}
+
+
 function getAllUsersCount() {
 	$Register = Register::getInstance();
     $FpsDB = $Register['DB'];
 
-    $Cache = new Cache;
-	$Cache->lifeTime = 3600;
-	$Cache->prefix = 'statistic';
+	$Cache = atm_registered_users_cache();
 	
 	if ($Cache->check('cnt_registered_users')) {
 		$cnt = $Cache->read('cnt_registered_users');
@@ -98,9 +105,7 @@ function getAllUsersCount() {
  * Clean getAllUsersCount() cache
  */
 function cleanAllUsersCount() {
-	$Cache = new Cache;
-	$Cache->lifeTime = 3600;
-	$Cache->prefix = 'statistic';
+	$Cache = atm_registered_users_cache();
 	if ($Cache->check('cnt_registered_users')) {
 		$Cache->remove('cnt_registered_users');
 	}
@@ -116,16 +121,17 @@ function getBornTodayUsers() {
 	$file = ROOT . '/sys/logs/today_born.dat';
 	
 
-	if (!file_exists($file) || (filemtime($file) + 3600) < time()) {
+	$today_born = false;
+	if (is_file($file) && @filemtime($file) + 3600 >= time()) {
+		$today_born = atm_read_serialized_array_file($file);
+	}
+	if (!is_array($today_born)) {
 		$today_born = $FpsDB->select('users', DB_ALL, array(
 			'cond' => array(
 				"concat(`bmonth`,`bday`) ='".date("nj")."'",
 			),
 		));
-		file_put_contents($file, serialize($today_born));
-	} else {
-		$today_born = file_get_contents($file);
-		if (!empty($today_born)) $today_born = unserialize($today_born, array('allowed_classes' => false));
+		atm_write_serialized_array_file($file, $today_born);
 	}
 	
 	if (count($today_born) < 1) return array();
@@ -459,13 +465,20 @@ function getPermittedLangs() {
  * @param boolean $notRoot
  * @return string HTML link
  */
-function get_img($url, $params = array(), $notRoot = false) {
+function atm_html_attributes($params = array())
+{
 	$additional = '';
 	if (!empty($params) && is_array($params)) {
 		foreach($params as $key => $value) {
 			$additional .= h($key) . '="' . h($value) . '" ';
 		}
 	}
+	return $additional;
+}
+
+
+function get_img($url, $params = array(), $notRoot = false) {
+	$additional = atm_html_attributes($params);
 	return '<img  ' . $additional . 'src="' . get_url($url, $notRoot, false) . '" />';
 }
 
@@ -524,12 +537,7 @@ function get_server_host()
  * @return string HTML link
  */
 function get_link($ankor, $url, $params = array(), $notRoot = false) {
-	$additional = '';
-	if (!empty($params) && is_array($params)) {
-		foreach($params as $key => $value) {
-			$additional .= h($key) . '="' . h($value) . '" ';
-		}
-	}
+	$additional = atm_html_attributes($params);
 	$link = '<a ' . $additional . 'href="' . get_url($url, $notRoot) . '">' . $ankor . '</a>';
 	return $link;
 }
@@ -571,24 +579,55 @@ function createOptionsFromParams($offset, $limit, $selected = false) {
 }
 
 
+/**
+ * Read an array stored in a serialized service file without exposing warnings
+ * when an interrupted write leaves a partial file behind.
+ *
+ * @param string $path
+ * @return array|false
+ */
+function atm_read_serialized_array_file($path)
+{
+	if (!is_file($path) || !is_readable($path)) return false;
+	$data = @unserialize((string)@file_get_contents($path), array('allowed_classes' => false));
+	return is_array($data) ? $data : false;
+}
+
+
+/**
+ * Store a serialized service value under an exclusive file lock.
+ *
+ * @param string $path
+ * @param mixed $data
+ * @return bool
+ */
+function atm_write_serialized_array_file($path, $data)
+{
+	return @file_put_contents($path, serialize($data), LOCK_EX) !== false;
+}
+
+
+/**
+ * Read the online counter file.
+ *
+ * @return array
+ */
+function atm_read_online_counter()
+{
+	$data = atm_read_serialized_array_file(ROOT . '/sys/logs/counter_online/online.dat');
+	return is_array($data) ? $data : array();
+}
+
+
 /*
 * return who online
 * also we have analog in statistic module
 */
 function getWhoOnline() {
-	$path = ROOT . '/sys/logs/counter_online/online.dat';
-	$users = 0;
-	$quests = 0;
-	$all = 0;
-	
-	if (file_exists($path) && is_readable($path)) {
-		$data = unserialize(file_get_contents($path), array('allowed_classes' => false));
-		$users = count($data['users']);
-		$quests = count($data['guests']);
-		$all = ($quests + $users);
-	}
-	
-	return array('users' => $users, 'guests' => $quests, 'all' => $all);
+	$data = atm_read_online_counter();
+	$users = !empty($data['users']) && is_array($data['users']) ? count($data['users']) : 0;
+	$guests = !empty($data['guests']) && is_array($data['guests']) ? count($data['guests']) : 0;
+	return array('users' => $users, 'guests' => $guests, 'all' => $guests + $users);
 }
 
 
@@ -596,14 +635,8 @@ function getWhoOnline() {
  * Return online users list
  */
 function getOnlineUsers() {
-	$path = ROOT . '/sys/logs/counter_online/online.dat';
-	
-	if (file_exists($path) && is_readable($path)) {
-		$data = unserialize(file_get_contents($path), array('allowed_classes' => false));
-		$users = $data['users'];
-	}
-	
-	return (!empty($users)) ? $users : array();
+	$data = atm_read_online_counter();
+	return !empty($data['users']) && is_array($data['users']) ? $data['users'] : array();
 }
 
 
@@ -612,9 +645,8 @@ function getOnlineUsers() {
  */
 function getOveralStat($key = false) {
 	$path = ROOT . '/sys/logs/overal_stats.dat';
-	
-	if (file_exists($path) && is_readable($path)) {
-		$data = unserialize(file_get_contents($path), array('allowed_classes' => false));
+	$data = atm_read_serialized_array_file($path);
+	if (is_array($data)) {
 		if (!empty($key)) {
 			return (isset($data[$key])) ? $data[$key] : false;
 		}
@@ -779,22 +811,16 @@ function atm_use_multicategories($module) {
 }
 
 
-/**
-* Create the table with the admin panel "remember me" tokens on demand.
-* Fresh installations get the table from the installer; installations
-* updated from an older version get it created here (at most one check
-* per request).
-*/
-function atm_ensure_admin_remember_table() {
-	static $checked = false;
-	if ($checked) return;
-	$checked = true;
+function atm_ensure_remember_table($name) {
+	static $checked = array();
+	if (isset($checked[$name])) return;
+	$checked[$name] = true;
 
 	$Register = Register::getInstance();
 	if (empty($Register['DB'])) return;
 
 	$db = $Register['DB'];
-	$table = $db->getFullTableName('admin_remember');
+	$table = $db->getFullTableName($name);
 	try {
 		$exists = $db->query("SHOW TABLES LIKE '" . $db->escape($table) . "'");
 		if (!empty($exists)) return;
@@ -809,10 +835,18 @@ function atm_ensure_admin_remember_table() {
   UNIQUE KEY `token_hash` (`token_hash`),
   KEY `user_id` (`user_id`)
 ) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci");
-	} catch (Exception $e) {
-		// the database user may lack the CREATE privilege; the admin
-		// panel keeps working without the "remember me" option
-	}
+	} catch (Exception $e) {}
+}
+
+
+/**
+* Create the table with the admin panel "remember me" tokens on demand.
+* Fresh installations get the table from the installer; installations
+* updated from an older version get it created here (at most one check
+* per request).
+*/
+function atm_ensure_admin_remember_table() {
+	atm_ensure_remember_table('admin_remember');
 }
 
 
@@ -822,11 +856,16 @@ function atm_ensure_admin_remember_table() {
 *
 * @return int
 */
-function atm_admin_remember_days() {
+function atm_remember_days() {
 	$Register = Register::getInstance();
 	$days = (int)$Register['Config']->read('cookie_time');
 	if ($days < 1 || $days > 365) $days = 30;
 	return $days;
+}
+
+
+function atm_admin_remember_days() {
+	return atm_remember_days();
 }
 
 
@@ -836,7 +875,7 @@ function atm_admin_remember_days() {
 * @param int $expires
 * @return array
 */
-function atm_admin_remember_cookie_options($expires) {
+function atm_remember_cookie_options($expires) {
 	$secure = (!empty($_SERVER['HTTPS']) && strtolower($_SERVER['HTTPS']) !== 'off')
 		|| (!empty($_SERVER['SERVER_PORT']) && (int)$_SERVER['SERVER_PORT'] === 443)
 		|| (!empty($_SERVER['HTTP_X_FORWARDED_PROTO'])
@@ -852,6 +891,28 @@ function atm_admin_remember_cookie_options($expires) {
 }
 
 
+function atm_remember_token_is_valid($token) {
+	return is_string($token) && preg_match('/^[a-f0-9]{64}$/i', $token) === 1;
+}
+
+
+function atm_admin_remember_cookie_options($expires) {
+	return atm_remember_cookie_options($expires);
+}
+
+
+function atm_remember_set_cookie($name, $token, $expires) {
+	setcookie($name, $token, atm_remember_cookie_options($expires));
+	$_COOKIE[$name] = $token;
+}
+
+
+function atm_remember_clear_cookie($name) {
+	setcookie($name, '', atm_remember_cookie_options(time() - 3600));
+	unset($_COOKIE[$name]);
+}
+
+
 /**
 * Send the "remember me" token to the browser.
 *
@@ -859,8 +920,7 @@ function atm_admin_remember_cookie_options($expires) {
 * @param int $expires
 */
 function atm_admin_remember_set_cookie($token, $expires) {
-	setcookie('atm_admin_remember', $token, atm_admin_remember_cookie_options($expires));
-	$_COOKIE['atm_admin_remember'] = $token;
+	atm_remember_set_cookie('atm_admin_remember', $token, $expires);
 }
 
 
@@ -868,8 +928,7 @@ function atm_admin_remember_set_cookie($token, $expires) {
 * Remove the "remember me" cookie from the browser.
 */
 function atm_admin_remember_clear_cookie() {
-	setcookie('atm_admin_remember', '', atm_admin_remember_cookie_options(time() - 3600));
-	unset($_COOKIE['atm_admin_remember']);
+	atm_remember_clear_cookie('atm_admin_remember');
 }
 
 
@@ -918,7 +977,7 @@ function atm_admin_remember_login() {
 	if (empty($_COOKIE['atm_admin_remember'])) return null;
 
 	$token = (string)$_COOKIE['atm_admin_remember'];
-	if (!preg_match('/^[a-f0-9]{64}$/i', $token)) {
+	if (!atm_remember_token_is_valid($token)) {
 		atm_admin_remember_clear_cookie();
 		return null;
 	}
@@ -975,19 +1034,15 @@ function atm_admin_remember_login() {
 }
 
 
-/**
-* Forget the current "remember me" token (logout or login without the
-* "remember me" option).
-*/
-function atm_admin_remember_forget() {
-	if (!empty($_COOKIE['atm_admin_remember'])) {
-		$token = (string)$_COOKIE['atm_admin_remember'];
-		if (preg_match('/^[a-f0-9]{64}$/i', $token)) {
-			atm_ensure_admin_remember_table();
+function atm_remember_forget($tableName, $cookieName) {
+	if (!empty($_COOKIE[$cookieName])) {
+		$token = (string)$_COOKIE[$cookieName];
+		if (atm_remember_token_is_valid($token)) {
+			atm_ensure_remember_table($tableName);
 			$Register = Register::getInstance();
 			if (!empty($Register['DB'])) {
 				$db = $Register['DB'];
-				$table = $db->getFullTableName('admin_remember');
+				$table = $db->getFullTableName($tableName);
 				try {
 					$db->query("DELETE FROM `{$table}` WHERE `token_hash` = '"
 						. $db->escape(hash('sha256', $token)) . "'");
@@ -995,7 +1050,32 @@ function atm_admin_remember_forget() {
 			}
 		}
 	}
-	atm_admin_remember_clear_cookie();
+	atm_remember_clear_cookie($cookieName);
+}
+
+
+/**
+* Forget the current "remember me" token (logout or login without the
+* "remember me" option).
+*/
+function atm_admin_remember_forget() {
+	atm_remember_forget('admin_remember', 'atm_admin_remember');
+}
+
+
+function atm_remember_purge($tableName, $userId) {
+	$userId = (int)$userId;
+	if ($userId < 1) return;
+
+	atm_ensure_remember_table($tableName);
+
+	$Register = Register::getInstance();
+	if (empty($Register['DB'])) return;
+	$db = $Register['DB'];
+	$table = $db->getFullTableName($tableName);
+	try {
+		$db->query("DELETE FROM `{$table}` WHERE `user_id` = " . $userId);
+	} catch (Exception $e) {}
 }
 
 
@@ -1006,18 +1086,7 @@ function atm_admin_remember_forget() {
 * @param int $userId
 */
 function atm_admin_remember_purge($userId) {
-	$userId = (int)$userId;
-	if ($userId < 1) return;
-
-	atm_ensure_admin_remember_table();
-
-	$Register = Register::getInstance();
-	if (empty($Register['DB'])) return;
-	$db = $Register['DB'];
-	$table = $db->getFullTableName('admin_remember');
-	try {
-		$db->query("DELETE FROM `{$table}` WHERE `user_id` = " . $userId);
-	} catch (Exception $e) {}
+	atm_remember_purge('admin_remember', $userId);
 }
 
 
@@ -1027,33 +1096,7 @@ function atm_admin_remember_purge($userId) {
  * legacy autologin cookie which carried the raw password hash.
  */
 function atm_ensure_user_remember_table() {
-	static $checked = false;
-	if ($checked) return;
-	$checked = true;
-
-	$Register = Register::getInstance();
-	if (empty($Register['DB'])) return;
-
-	$db = $Register['DB'];
-	$table = $db->getFullTableName('user_remember');
-	try {
-		$exists = $db->query("SHOW TABLES LIKE '" . $db->escape($table) . "'");
-		if (!empty($exists)) return;
-
-		$db->query("CREATE TABLE IF NOT EXISTS `{$table}` (
-  `id` int(11) NOT NULL auto_increment,
-  `user_id` int(11) NOT NULL,
-  `token_hash` char(64) NOT NULL,
-  `expires` int(11) NOT NULL,
-  `created` int(11) NOT NULL,
-  PRIMARY KEY  (`id`),
-  UNIQUE KEY `token_hash` (`token_hash`),
-  KEY `user_id` (`user_id`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci");
-	} catch (Exception $e) {
-		// the database user may lack the CREATE privilege; autologin
-		// simply stays disabled in that case
-	}
+	atm_ensure_remember_table('user_remember');
 }
 
 
@@ -1064,10 +1107,7 @@ function atm_ensure_user_remember_table() {
  * @return int
  */
 function atm_user_remember_days() {
-	$Register = Register::getInstance();
-	$days = (int)$Register['Config']->read('cookie_time');
-	if ($days < 1 || $days > 365) $days = 30;
-	return $days;
+	return atm_remember_days();
 }
 
 
@@ -1078,18 +1118,7 @@ function atm_user_remember_days() {
  * @return array
  */
 function atm_user_remember_cookie_options($expires) {
-	$secure = (!empty($_SERVER['HTTPS']) && strtolower($_SERVER['HTTPS']) !== 'off')
-		|| (!empty($_SERVER['SERVER_PORT']) && (int)$_SERVER['SERVER_PORT'] === 443)
-		|| (!empty($_SERVER['HTTP_X_FORWARDED_PROTO'])
-			&& strtolower($_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https');
-
-	return array(
-		'expires' => (int)$expires,
-		'path' => '/',
-		'secure' => $secure,
-		'httponly' => true,
-		'samesite' => 'Lax',
-	);
+	return atm_remember_cookie_options($expires);
 }
 
 
@@ -1100,8 +1129,7 @@ function atm_user_remember_cookie_options($expires) {
  * @param int $expires
  */
 function atm_user_remember_set_cookie($token, $expires) {
-	setcookie('atm_user_remember', $token, atm_user_remember_cookie_options($expires));
-	$_COOKIE['atm_user_remember'] = $token;
+	atm_remember_set_cookie('atm_user_remember', $token, $expires);
 }
 
 
@@ -1109,8 +1137,7 @@ function atm_user_remember_set_cookie($token, $expires) {
  * Remove the user "remember me" cookie from the browser.
  */
 function atm_user_remember_clear_cookie() {
-	setcookie('atm_user_remember', '', atm_user_remember_cookie_options(time() - 3600));
-	unset($_COOKIE['atm_user_remember']);
+	atm_remember_clear_cookie('atm_user_remember');
 }
 
 
@@ -1161,7 +1188,7 @@ function atm_user_remember_login() {
 	if (empty($_COOKIE['atm_user_remember'])) return null;
 
 	$token = (string)$_COOKIE['atm_user_remember'];
-	if (!preg_match('/^[a-f0-9]{64}$/i', $token)) {
+	if (!atm_remember_token_is_valid($token)) {
 		atm_user_remember_clear_cookie();
 		return null;
 	}
@@ -1221,22 +1248,7 @@ function atm_user_remember_login() {
  * the "remember me" option).
  */
 function atm_user_remember_forget() {
-	if (!empty($_COOKIE['atm_user_remember'])) {
-		$token = (string)$_COOKIE['atm_user_remember'];
-		if (preg_match('/^[a-f0-9]{64}$/i', $token)) {
-			atm_ensure_user_remember_table();
-			$Register = Register::getInstance();
-			if (!empty($Register['DB'])) {
-				$db = $Register['DB'];
-				$table = $db->getFullTableName('user_remember');
-				try {
-					$db->query("DELETE FROM `{$table}` WHERE `token_hash` = '"
-						. $db->escape(hash('sha256', $token)) . "'");
-				} catch (Exception $e) {}
-			}
-		}
-	}
-	atm_user_remember_clear_cookie();
+	atm_remember_forget('user_remember', 'atm_user_remember');
 }
 
 
@@ -1247,18 +1259,7 @@ function atm_user_remember_forget() {
  * @param int $userId
  */
 function atm_user_remember_purge($userId) {
-	$userId = (int)$userId;
-	if ($userId < 1) return;
-
-	atm_ensure_user_remember_table();
-
-	$Register = Register::getInstance();
-	if (empty($Register['DB'])) return;
-	$db = $Register['DB'];
-	$table = $db->getFullTableName('user_remember');
-	try {
-		$db->query("DELETE FROM `{$table}` WHERE `user_id` = " . $userId);
-	} catch (Exception $e) {}
+	atm_remember_purge('user_remember', $userId);
 }
 
 

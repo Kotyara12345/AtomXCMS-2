@@ -17,4 +17,7 @@ cms_updates_check(!atm_cms_updates_safe_path('../sys/boot.php'), 'Traversal path
 cms_updates_check(atm_cms_updates_validate_migration('ALTER TABLE atomx_users ADD COLUMN locale varchar(10) NOT NULL') !== '', 'Safe migration was rejected.');
 cms_updates_check(atm_cms_updates_validate_migration('DROP TABLE atomx_users') === '', 'Destructive migration was accepted.');
 cms_updates_check(atm_cms_updates_validate_migration('ALTER TABLE atomx_users ADD a int; DELETE FROM atomx_users') === '', 'Multi-command migration was accepted.');
-echo "CMS update checks passed (15 assertions).\n";
+$lock = fopen('php://temp', 'c+');
+atm_cms_updates_release_lock($lock);
+cms_updates_check(!is_resource($lock), 'Update lock was not released.');
+echo "CMS update checks passed (16 assertions).\n";

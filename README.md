@@ -31,7 +31,7 @@ proxy to overwrite `X-Forwarded-Proto` and append the real peer to
 * Operating system: Unix, Linux, Windows, Mac OS
 * Middleware: PHP 8.5 and MySQL 5.7+ / MariaDB 10.4+ (PDO MySQL driver).
   Developed and tested with PHP 8.5 and MariaDB 11.4.
-* PHP extensions: pdo_mysql, mbstring, gd, exif, fileinfo
+* PHP extensions: pdo_mysql, mbstring, gd, exif, fileinfo, zip
 * Webserver: Apache with Mod Rewrite or Nginx with Rewrite Module.
 
 #### Front-end Stack
@@ -53,6 +53,26 @@ proxy to overwrite `X-Forwarded-Proto` and append the real peer to
 * You may also need to recursively CHMOD the folder(files) /sitemap.xml/, /sys/tmp/, /sys/logs/, /sys/cache/, /sys/avatars/, /sys/files/, /sys/settings/, /sys/plugins/ and /template/ to 755(or 777) if your host doesn't set it implicitly.
 * Type http://yourdomain.org/install/ in the browser.
 * After the installation rename or delete install directory.
+
+#### Updates and Database Migrations
+
+Super administrators can open **CMS updates** in the admin panel to check the
+current GitHub release, release notes and recent commits. When a newer CMS
+version is available, the update action downloads the official master archive,
+replaces CMS code files and saves copies of replaced files in
+sys/tmp/cms_updates/backups.
+
+The update action requires explicit confirmation that a backup of both the
+site files and database has been created. It does not replace settings,
+uploads, cache, logs, .htaccess, the installation directory or plugin
+credentials.
+
+Schema changes are shipped as ordered SQL files in sys/migrations/, named
+YYYYMMDD_name.sql. Each migration is applied once and recorded with a SHA-256
+checksum in the cms_migrations table. Only one additive or data-preserving
+statement is allowed in each file (CREATE, ALTER, INSERT or UPDATE); commands
+that delete data or tables are rejected. Always test migrations on a copy of
+production data before publishing a release.
 
 #### Nginx
 
@@ -125,6 +145,11 @@ panel keeps them after regenerating the configuration.
   Empty title and description values fall back to the page title and
   meta description; `og:url` and `og:site_name` are generated
   automatically.
+* The bundled Yandex Metrica plugin inserts a counter tag and shows visits,
+  users, page views, bounce rate, average visit duration and traffic channels
+  in the admin panel. It supports a custom date range or a period of up to
+  3650 days. The OAuth token is stored outside plugin configuration and is not
+  committed to Git.
 
 * The admin panel is responsive on phones and tablets: up to 1200 px wide,
   the sidebar becomes an off-canvas menu with a hamburger button, the top menu
@@ -171,7 +196,7 @@ HTML5-разметка, адаптивная вёрстка) вместо биб
 * Операционная система: Unix, Linux, Windows, Mac OS
 * Серверное ПО: PHP 8.5 и MySQL 5.7+ / MariaDB 10.4+ (драйвер PDO MySQL).
   Разработка и тестирование выполнены на PHP 8.5 и MariaDB 11.4.
-* Расширения PHP: pdo_mysql, mbstring, gd, exif, fileinfo
+* Расширения PHP: pdo_mysql, mbstring, gd, exif, fileinfo, zip
 
 Рассылка и индексация поиска выполняются небольшими порциями при обычных
 обращениях к CMS. CLI, cron и планировщик операционной системы не требуются.
@@ -203,6 +228,26 @@ PHP. Отдельные каталоги `bin` и `docs` для установк
 * Возможно, потребуется рекурсивно выставить права (CHMOD) 755 (или 777) на /sitemap.xml/, /sys/tmp/, /sys/logs/, /sys/cache/, /sys/avatars/, /sys/files/, /sys/settings/, /sys/plugins/ и /template/, если хостинг не выставляет их автоматически.
 * Откройте в браузере http://yourdomain.org/install/.
 * После установки переименуйте или удалите каталог install.
+
+#### Обновления и миграции базы данных
+
+Суперадминистратор может открыть в админ-панели раздел **Обновления CMS**,
+проверить текущий релиз GitHub, описание релиза и последние коммиты. При
+обнаружении новой версии кнопка обновления загружает официальный архив ветки
+master, заменяет файлы CMS и сохраняет прежние версии файлов в
+sys/tmp/cms_updates/backups.
+
+Перед обновлением требуется явно подтвердить создание резервной копии файлов
+сайта и базы данных. Механизм не заменяет настройки, загруженные файлы, кэш,
+журналы, .htaccess, каталог установки и учётные данные плагинов.
+
+Изменения схемы поставляются в виде упорядоченных SQL-файлов
+sys/migrations/YYYYMMDD_name.sql. Каждая миграция применяется один раз и
+записывается в таблицу cms_migrations с контрольной суммой SHA-256. В одном
+файле разрешена только одна безопасная команда, сохраняющая данные (CREATE,
+ALTER, INSERT или UPDATE); операции удаления таблиц или данных блокируются.
+Перед выпуском релиза обязательно проверяйте миграции на копии боевой базы
+данных.
 
 #### Работа под Nginx
 
@@ -277,6 +322,11 @@ location / {
   каждого модуля, а также настраивать заголовок, описание, изображение и
   тип объекта. Пустые заголовок и описание берутся из заголовка страницы
   и мета-описания; `og:url` и `og:site_name` формируются автоматически.
+* Встроенный плагин Яндекс Метрики добавляет код счётчика и показывает в
+  админ-панели визиты, посетителей, просмотры, отказы, среднее время визита и
+  каналы привлечения. Поддерживается точный диапазон дат или период до 3650
+  дней. OAuth-токен хранится отдельно от конфигурации плагина и не попадает в
+  Git.
 
 * Админ-панель адаптирована для телефонов и планшетов: при ширине до
   1200 px боковое меню превращается в выдвижную панель с кнопкой-гамбургером,

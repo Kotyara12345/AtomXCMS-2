@@ -192,15 +192,12 @@ Class StatisticsModule
 		
 		//who online
 		touchDir(ROOT . '/sys/logs/counter_online/');
-		$path = ROOT . '/sys/logs/counter_online/online.dat';
 		$users = array();
 		$guests = array();
 		$online_users = array();
-		if (file_exists($path) && is_readable($path)) {
-			$data = self::_readArrayFile($path);
-			$users = (!empty($data['users'])) ? $data['users'] : array();
-			$guests = (!empty($data['guests'])) ? $data['guests'] : array();
-		}
+		$data = atm_read_online_counter();
+		$users = !empty($data['users']) && is_array($data['users']) ? $data['users'] : array();
+		$guests = !empty($data['guests']) && is_array($data['guests']) ? $data['guests'] : array();
 		foreach ($users as $key => $user) {
 			if ($user['expire'] < time()) {
 				unset($users[$key]);
@@ -283,7 +280,7 @@ Class StatisticsModule
 				'expire' => time() + ($Register['Config']->read('time_on_line') * 60),
 			);
 		}
-		file_put_contents($path, serialize(array('users' => $users, 'guests' => $guests)));
+		atm_write_serialized_array_file($path, array('users' => $users, 'guests' => $guests));
 		return;
 	}
 	
@@ -295,18 +292,14 @@ Class StatisticsModule
 	* clean overal stats key
 	*/
 	static private function _readArrayFile($path) {
-		if (!is_readable($path)) {
-			return array();
-		}
-
-		$data = @unserialize(file_get_contents($path), array('allowed_classes' => false));
+		$data = atm_read_serialized_array_file($path);
 		return is_array($data) ? $data : array();
 	}
 
 	static private function _deleteOveralKey($key) {
 		$data = self::_readArrayFile(ROOT . '/sys/logs/overal_stats.dat');
 		if (array_key_exists($key, $data)) unset($data[$key]);
-		file_put_contents(ROOT . '/sys/logs/overal_stats.dat', serialize($data));
+		atm_write_serialized_array_file(ROOT . '/sys/logs/overal_stats.dat', $data);
 	}
 	
 	
@@ -338,7 +331,7 @@ Class StatisticsModule
 		}
 		
 		
-		file_put_contents($overal_file, serialize($data));
+		atm_write_serialized_array_file($overal_file, $data);
 		
 		return $all_hits;
 	}
@@ -423,16 +416,9 @@ Class StatisticsModule
 	* return who online
 	* also we have analog in helpers lib
 	*/
-	function getWhoOnline() {
-		$path = ROOT . '/sys/logs/counter_online/online.dat';
-		$users = 0;
-		$guests = 0;
-		if (file_exists($path) && is_readable($path)) {
-			$data = self::_readArrayFile($path);
-			$users = (isset($data['users'])) ? count($data['users']) : 0;
-			$guests = (isset($data['guests'])) ? count($data['guests']) : 0;
-		}
-		return array('users' => $users, 'quests' => $guests);
+	public static function getWhoOnline() {
+		$online = getWhoOnline();
+		return array('users' => $online['users'], 'quests' => $online['guests']);
 	}
 	
 

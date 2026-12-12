@@ -188,6 +188,15 @@ if (!function_exists('atm_cms_updates_remove_dir')) {
 		@rmdir($dir);
 	}
 }
+if (!function_exists('atm_cms_updates_release_lock')) {
+	/** Release an update lock after either a successful or failed deployment. */
+	function atm_cms_updates_release_lock($lock)
+	{
+		if (!is_resource($lock)) return;
+		@flock($lock, LOCK_UN);
+		@fclose($lock);
+	}
+}
 if (!function_exists('atm_cms_updates_rollback')) {
 	function atm_cms_updates_rollback($changes)
 	{
@@ -280,12 +289,12 @@ if (!function_exists('atm_cms_updates_apply')) {
 			$zip->close();
 			$migrations = atm_cms_updates_run_migrations();
 			if (empty($migrations['ok'])) throw new RuntimeException($migrations['error']);
-			@unlink($archive); @flock($lock, LOCK_UN); fclose($lock);
+			@unlink($archive); atm_cms_updates_release_lock($lock);
 			return array('ok' => true, 'files' => count($changes), 'migrations' => (int)$migrations['count'], 'backup' => $backupRoot);
 		} catch (Throwable $error) {
 			if (isset($changes)) atm_cms_updates_rollback($changes);
 			if (isset($zip) && $zip instanceof ZipArchive) $zip->close();
-			@unlink($archive); @flock($lock, LOCK_UN); fclose($lock);
+			@unlink($archive); atm_cms_updates_release_lock($lock);
 			return array('ok' => false, 'error' => $error->getMessage());
 		}
 	}

@@ -155,7 +155,9 @@ class Fps_Viewer_Manager
 	
 	public function parseTemplate($code, $context, $filePath = '', &$cached = false)
 	{
-		$key = md5($code);
+		// Bump the namespace when changing the lexer so previously compiled
+		// templates cannot preserve an obsolete tokenization result.
+		$key = md5('viewer-lexer-v2:' . $code);
         // preprocess snippets
 		if (is_object($this->loader->snippetsParser)) {
 			$this->loader->snippetsParser->setSource($code);

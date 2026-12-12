@@ -62,6 +62,13 @@ class Document_Parser {
      */
     private $Register;
 
+    /**
+     * Cached main menu markup for the current request.
+     *
+     * @var string|false|null
+     */
+    private $mainMenuMarkup = null;
+
 
 
 
@@ -258,9 +265,10 @@ class Document_Parser {
 		
 		$markers['fps_rss'] = $this->getRss();
 		
-		if (false !== (strpos($page, '{{ mainmenu }}'))) {
-			$markers['mainmenu'] = $this->builMainMenu();
-		}
+		// A layout is parsed in more than one pass. Keep the marker available
+		// in every pass, otherwise a valid {{mainmenu}} token can receive an
+		// empty value when the template source is not passed to this method.
+		$markers['mainmenu'] = $this->getMainMenuMarkup();
 		
 		// today borned users
 		$today_born = getBornTodayUsers();
@@ -359,6 +367,21 @@ class Document_Parser {
 		}
 		return $out;
 	}
+
+
+    /**
+     * Build the main menu only once per request.
+     *
+     * @return string|false
+     */
+    private function getMainMenuMarkup()
+    {
+        if ($this->mainMenuMarkup === null) {
+            $this->mainMenuMarkup = $this->builMainMenu();
+        }
+
+        return $this->mainMenuMarkup;
+    }
 
 
     /**

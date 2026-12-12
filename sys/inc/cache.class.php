@@ -209,38 +209,17 @@ Class Cache {
                         }
                         break;
                     case CACHE_MATCHING_TAG:
-                        $matching = true;
-                        foreach ($tags as $tag) {
-                            if (!in_array($tag, $metadatas['tags'])) {
-                                $matching = false;
-                                break;
-                            }
-                        }
-                        if ($matching) {
+                        if ($this->_matchesCacheTags($metadatas['tags'], $tags, true)) {
                             $result = $this->remove($id) && $result;
                         }
                         break;
                     case CACHE_NOT_MATCHING_TAG:
-                        $matching = false;
-                        foreach ($tags as $tag) {
-                            if (in_array($tag, $metadatas['tags'])) {
-                                $matching = true;
-                                break;
-                            }
-                        }
-                        if (!$matching) {
+                        if (!$this->_matchesCacheTags($metadatas['tags'], $tags, false)) {
                             $result = $this->remove($id) && $result;
                         }
                         break;
                     case CACHE_MATCHING_ANY_TAG:
-                        $matching = false;
-                        foreach ($tags as $tag) {
-                            if (in_array($tag, $metadatas['tags'])) {
-                                $matching = true;
-                                break;
-                            }
-                        }
-                        if ($matching) {
+                        if ($this->_matchesCacheTags($metadatas['tags'], $tags, false)) {
                             $result = $this->remove($id) && $result;
                         }
                         break;
@@ -259,6 +238,31 @@ Class Cache {
             }
         }
         return $result;
+    }
+
+
+    /**
+     * Check cache tags using either all-tag or any-tag semantics.
+     *
+     * @param array $metadataTags
+     * @param array $tags
+     * @param bool $requireAll
+     * @return bool
+     */
+    protected function _matchesCacheTags($metadataTags, $tags, $requireAll)
+    {
+        $metadataTags = (array)$metadataTags;
+        if ($requireAll) {
+            foreach ((array)$tags as $tag) {
+                if (!in_array($tag, $metadataTags)) return false;
+            }
+            return true;
+        }
+
+        foreach ((array)$tags as $tag) {
+            if (in_array($tag, $metadataTags)) return true;
+        }
+        return false;
     }
 	
 	
@@ -293,12 +297,7 @@ Class Cache {
 	* check meta file
 	*/ 
     protected function _isMetaFile($fileName) {
-        $id = $this->_fileNameToId($fileName);
-        if (substr($id, 0, 21) == 'meta__') {
-            return true;
-        } else {
-            return false;
-        }
+        return strpos($this->_fileNameToId($fileName), 'meta__') === 0;
     }
 	
 	/**
@@ -534,13 +533,7 @@ Class Cache {
 	*/
     protected function _isMetadatasFile($fileName)
     {
-        $id = $this->_fileNameToId($fileName);
-		echo substr($id, 0, 6);
-        if (substr($id, 0, 6) == 'meta__') {
-            return true;
-        } else {
-            return false;
-        }
+        return $this->_isMetaFile($fileName);
     }
 	
 }

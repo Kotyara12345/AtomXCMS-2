@@ -215,8 +215,7 @@ class Module {
             $this->Parser->showHttpError();
 		}
 		
-		$this->page_title = ($this->Register['Config']->read('title', $this->module))
-            ? h(Config::read('title', $this->module)) : h(Config::read('title'));
+		$this->page_title = $this->getPageConfigValue('title', 'title');
 		$this->params = $params;
 		
 		//cache
@@ -231,16 +230,27 @@ class Module {
 		}
 		
 		//meta tags
-		$this->page_meta_keywords = h(Config::read('keywords', $this->module));
-		$this->page_meta_description = h(Config::read('description', $this->module));
-		
-		if (empty($this->page_meta_keywords)) {
-			$this->page_meta_keywords = h(Config::read('meta_keywords'));
-		}
-		if (empty($this->page_meta_description)) {
-			$this->page_meta_description = h(Config::read('meta_description'));
-		}
+		$this->page_meta_keywords = $this->getPageConfigValue('keywords', 'meta_keywords');
+		$this->page_meta_description = $this->getPageConfigValue('description', 'meta_description');
 	}
+
+
+    /**
+     * Read a page setting from a module with a global fallback.
+     *
+     * @param string $moduleKey
+     * @param string $globalKey
+     * @return string
+     */
+    protected function getPageConfigValue($moduleKey, $globalKey)
+    {
+        $value = Config::read($moduleKey, $this->module);
+        if (empty($value)) {
+            $value = Config::read($globalKey);
+        }
+
+        return h($value);
+    }
 	
 	
 	
@@ -364,20 +374,33 @@ class Module {
 
 	public function render($fileName, array $markers = array())
 	{
-        $additionalMarkers = $this->getGlobalMarkers();
-        $this->_globalize($additionalMarkers);
-		$source = $this->View->view($fileName, array_merge($markers, $this->globalMarkers));
+		$source = $this->View->view($fileName, $this->prepareTemplateMarkers($markers));
 		return $source;
 	}
 	
 	
 	public function renderString($string, array $markers = array())
 	{
-        $additionalMarkers = $this->getGlobalMarkers();
-        $this->_globalize($additionalMarkers);
-		$source = $this->View->parseTemplate($string, array_merge($markers, $this->globalMarkers));
+		$source = $this->View->parseTemplate($string, $this->prepareTemplateMarkers($markers));
 		return $source;
 	}
+
+
+    /**
+     * Merge page-specific markers with the global template context.
+     *
+     * Both file and string rendering must follow the same context lifecycle.
+     * Keeping it here prevents one rendering path from silently missing a
+     * global marker such as mainmenu.
+     *
+     * @param array $markers
+     * @return array
+     */
+    protected function prepareTemplateMarkers(array $markers = array())
+    {
+        $this->_globalize($this->getGlobalMarkers());
+        return array_merge($markers, $this->globalMarkers);
+    }
 
 
     protected function getGlobalMarkers($html = '')
@@ -704,11 +727,7 @@ class Module {
 		if (!empty($_POST['cats_selector'])) return;
 		if (empty($_POST['extra_cats']) || !is_array($_POST['extra_cats'])) return;
 		
-		$ids = array();
-		foreach ($_POST['extra_cats'] as $categoryId) {
-			$categoryId = intval($categoryId);
-			if ($categoryId > 0) $ids[] = $categoryId;
-		}
+		$ids = $this->_normalizeCategoryIds($_POST['extra_cats']);
 		if (empty($ids)) return;
 		
 		// Keep the current main section if it is still selected.
@@ -768,9 +787,7 @@ class Module {
 			'entity_id' => $entityId,
 		));
 		
-		$categoryIds = array_unique(array_map('intval', (array)$categoryIds));
-		foreach ($categoryIds as $categoryId) {
-			if ($categoryId < 1) continue;
+		foreach ($this->_normalizeCategoryIds($categoryIds) as $categoryId) {
 			$this->DB->save('categories_bind', array(
 				'module' => $this->module,
 				'entity_id' => $entityId,
@@ -778,6 +795,23 @@ class Module {
 			));
 		}
 		$this->DB->cleanSqlCache();
+	}
+
+
+	/**
+	 * Normalize category ids received from a form or an API call.
+	 *
+	 * @param mixed $categoryIds
+	 * @return array
+	 */
+	protected function _normalizeCategoryIds($categoryIds)
+	{
+		$ids = array();
+		foreach ((array)$categoryIds as $categoryId) {
+			$categoryId = (int)$categoryId;
+			if ($categoryId > 0) $ids[$categoryId] = $categoryId;
+		}
+		return array_values($ids);
 	}
 	
 	
